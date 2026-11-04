@@ -106,6 +106,9 @@ export function generateHydrologyAndDrainage(
   const isSrkrec = Math.abs(centerLat - 16.54305) < 0.008 && Math.abs(centerLng - 81.49641) < 0.008;
   const isRkResidency = Math.abs(centerLat - 16.53739) < 0.008 && Math.abs(centerLng - 81.50194) < 0.008;
   const isDeltaBhimavaram = (centerLat >= 16.48 && centerLat <= 16.60 && centerLng >= 81.44 && centerLng <= 81.55);
+  const isAnantapur = Math.abs(centerLat - 14.6819) < 0.02 && Math.abs(centerLng - 77.6006) < 0.02;
+  const isKolar = Math.abs(centerLat - 13.1367) < 0.02 && Math.abs(centerLng - 78.1348) < 0.02;
+  const isNagpur = Math.abs(centerLat - 21.1458) < 0.02 && Math.abs(centerLng - 79.0882) < 0.02;
 
   let baseElevation = 450 + (seed % 180);
   let valleyAngleRad = ((seed % 60) + 20) * (Math.PI / 180);
@@ -125,6 +128,18 @@ export function generateHydrologyAndDrainage(
     baseElevation = 88.5; // Upper Gondwana foothill pediment AMSL
     // Natural Yerrakaluva tributary / foothill Vargu winds NW to SE (~136 deg)
     valleyAngleRad = 136 * (Math.PI / 180);
+  } else if (isAnantapur) {
+    baseElevation = 338.5; // Rayalaseema semi-arid granite plateau AMSL
+    // Penna basin tributary drainage winds NW to SE (~142 deg)
+    valleyAngleRad = 142 * (Math.PI / 180);
+  } else if (isKolar) {
+    baseElevation = 824.0; // Karnataka crystalline plateau AMSL
+    // Chintamani watershed drainage runs NNW to SSE (~165 deg)
+    valleyAngleRad = 165 * (Math.PI / 180);
+  } else if (isNagpur) {
+    baseElevation = 312.0; // Deccan flood basalt plateau AMSL
+    // Kanhan basin basaltic drainage runs WNW to ESE (~95 deg)
+    valleyAngleRad = 95 * (Math.PI / 180);
   } else if (boundaryCoords.length >= 3) {
     let sumDy = 0, sumDx = 0;
     for (let i = 0; i < boundaryCoords.length; i++) {
@@ -397,6 +412,44 @@ export function generateHydrologyAndDrainage(
       [17.11980, 81.09820],
     ];
     masterThalwegCoords.push(...streamPts);
+  } else if (isAnantapur) {
+    masterDrainageType = 'master_valley_thalweg';
+    masterChannelName = 'Master Ephemeral Stream (Order 1 - Penna Basin Peddavagu Thalweg)';
+    masterDescription = `Master Ephemeral Drainage Channel (Order 1 - Penna Basin Peddavagu Thalweg). Natural dry-wash stream thalweg draining southeast through granitic pediplain toward regional Penna river network.`;
+    const streamPts: [number, number][] = [
+      [14.6868, 77.5968],
+      [14.6852, 77.5982],
+      [14.6835, 77.5995],
+      [14.6816, 77.6010],
+      [14.6795, 77.6022],
+      [14.6770, 77.6035],
+    ];
+    masterThalwegCoords.push(...streamPts);
+  } else if (isKolar) {
+    masterDrainageType = 'master_valley_thalweg';
+    masterChannelName = 'Master Valley Drainage Nullah (Order 1 - Chintamani Palar Basin Thalweg)';
+    masterDescription = `Master Valley Drainage Channel (Order 1 - Chintamani Palar Basin Thalweg). Structural depression conveying monsoon stormwater south-southeast across the crystalline plateau.`;
+    const streamPts: [number, number][] = [
+      [13.1420, 78.1320],
+      [13.1402, 78.1332],
+      [13.1380, 78.1345],
+      [13.1358, 78.1355],
+      [13.1334, 78.1362],
+      [13.1310, 78.1368],
+    ];
+    masterThalwegCoords.push(...streamPts);
+  } else if (isNagpur) {
+    masterDrainageType = 'master_valley_thalweg';
+    masterChannelName = 'Master Basalt Swale Drainage Channel (Order 1 - Katol Basin Kanhan Feeder)';
+    masterDescription = `Master Basaltic Drainage Channel (Order 1 - Katol Basin Kanhan Feeder). Flowing eastward along the undulating basalt depression into the Kanhan river catchment.`;
+    const streamPts: [number, number][] = [
+      [21.1478, 79.0835],
+      [21.1472, 79.0860],
+      [21.1465, 79.0882],
+      [21.1452, 79.0905],
+      [21.1435, 79.0930],
+    ];
+    masterThalwegCoords.push(...streamPts);
   } else {
     // Dynamic continuous thalweg across arbitrary custom boundary
     const numMasterPoints = 28;
@@ -552,6 +605,78 @@ export function generateHydrologyAndDrainage(
           [17.12800, 81.09700],
           [17.12530, 81.09600],
           [17.12320, 81.09490],
+        ],
+      }
+    );
+  } else if (isAnantapur) {
+    specificTributaries.push(
+      {
+        id: 'trib-ap-1',
+        name: 'Northern Saprolite Gully',
+        coords: [
+          [14.6865, 77.6015],
+          [14.6850, 77.6002],
+          [14.6835, 77.5995],
+        ],
+      },
+      {
+        id: 'trib-ap-2',
+        name: 'Western Ridge Collector Nullah',
+        coords: [
+          [14.6820, 77.5962],
+          [14.6818, 77.5985],
+          [14.6816, 77.6010],
+        ],
+      },
+      {
+        id: 'trib-ap-3',
+        name: 'South-Central Valley Runoff Swale',
+        coords: [
+          [14.6775, 77.5990],
+          [14.6785, 77.6008],
+          [14.6795, 77.6022],
+        ],
+      }
+    );
+  } else if (isKolar) {
+    specificTributaries.push(
+      {
+        id: 'trib-ka-1',
+        name: 'Eastern Plateau Swale Drain',
+        coords: [
+          [13.1412, 78.1378],
+          [13.1395, 78.1362],
+          [13.1380, 78.1345],
+        ],
+      },
+      {
+        id: 'trib-ka-2',
+        name: 'Western Ridge Feeder Stream',
+        coords: [
+          [13.1360, 78.1298],
+          [13.1359, 78.1328],
+          [13.1358, 78.1355],
+        ],
+      }
+    );
+  } else if (isNagpur) {
+    specificTributaries.push(
+      {
+        id: 'trib-mh-1',
+        name: 'North Basalt Ridge Nullah',
+        coords: [
+          [21.1496, 79.0870],
+          [21.1482, 79.0875],
+          [21.1465, 79.0882],
+        ],
+      },
+      {
+        id: 'trib-mh-2',
+        name: 'South Vertisol Field Drain',
+        coords: [
+          [21.1425, 79.0865],
+          [21.1440, 79.0880],
+          [21.1452, 79.0905],
         ],
       }
     );
@@ -1378,6 +1503,513 @@ export function generateHydrologyAndDrainage(
       ],
       meanBranchLengthM: 125,
       dominantFractureMechanism: 'Quaternary Deltaic Sand-Lense Interflow & Buried Palaeo-Drainage Corridors',
+      intersectionNodes: fractureIntersectionNodes,
+    };
+  } else if (isAnantapur) {
+    // -------------------------------------------------------------
+    // LOCATION 4: ANANTAPUR (Rayalaseema Crystalline Granitic Basin)
+    // Archean Peninsular Gneiss, Dolerite Dyke Swarms & Weathered Saprolite Mantle
+    // -------------------------------------------------------------
+    const angleDharwarShear = 136 * (Math.PI / 180);
+    const angleConjugateSheet = 46 * (Math.PI / 180);
+    const angleDoleriteDyke = 75 * (Math.PI / 180);
+    const angleValleyPalaeo = 140 * (Math.PI / 180);
+
+    masterCorridorsToCreate.push(
+      {
+        id: `master-fracture-${pathwayCounter++}`,
+        type: 'inferred_fracture',
+        name: 'Dharwar Regional Crustal Shear Zone Corridor (Strike 136° NW-SE)',
+        angle: angleDharwarShear,
+        coords: [
+          [14.6870, 77.5950],
+          [14.6850, 77.5972],
+          [14.6832, 77.5992],
+          [14.6810, 77.6015],
+          [14.6790, 77.6038],
+        ],
+        description: 'Primary Dharwar Shear Zone Lineament. Deep crustal brittle-ductile shear corridor providing sustained hydraulic connectivity to HW-AP-01 (yield 9,200 LPH, deep water strikes at 28m, 74m, and 98m).',
+        flowVelocityMPerDay: 1.15,
+        darcyFluxM3PerDay: 260,
+        transmissivityM2PerDay: 290,
+        depthToWaterM: 4.5,
+        fractureApertureMm: 3.2,
+        branchNodes: [
+          { nodeIdx: 1, angleDelta: 0.55, isConjugate: true },
+          { nodeIdx: 2, angleDelta: -0.52, isConjugate: false },
+          { nodeIdx: 3, angleDelta: 0.48, isConjugate: true },
+        ],
+      },
+      {
+        id: `master-fracture-${pathwayCounter++}`,
+        type: 'inferred_fracture',
+        name: 'Conjugate Tectonic Sheet-Joint Fracture Corridor (Strike 046° NE-SW)',
+        angle: angleConjugateSheet,
+        coords: [
+          [14.6785, 77.5955],
+          [14.6808, 77.5975],
+          [14.6832, 77.5992],
+          [14.6855, 77.6012],
+          [14.6875, 77.6030],
+        ],
+        description: 'Conjugate Tectonic Sheet-Joint Fracture Corridor. Extensional release jointing intersecting the primary shear zone at HW-AP-01 forming high-transmissivity diamond intersection hubs.',
+        flowVelocityMPerDay: 1.35,
+        darcyFluxM3PerDay: 285,
+        transmissivityM2PerDay: 310,
+        depthToWaterM: 4.8,
+        fractureApertureMm: 3.0,
+        branchNodes: [
+          { nodeIdx: 1, angleDelta: -0.58, isConjugate: false },
+          { nodeIdx: 3, angleDelta: 0.52, isConjugate: true },
+        ],
+      },
+      {
+        id: `master-fracture-${pathwayCounter++}`,
+        type: 'inferred_fracture',
+        name: 'Dolerite Dyke Contact Fractured Aquifer Belt (Strike 075° ENE-WSW)',
+        angle: angleDoleriteDyke,
+        coords: [
+          [14.6798, 77.5950],
+          [14.6805, 77.5980],
+          [14.6810, 77.6005],
+          [14.6816, 77.6035],
+          [14.6822, 77.6055],
+        ],
+        description: 'Proterozoic Dolerite Dyke Contact Aquifer Belt. Brittle chilled margins and thermal contraction fractures flanking the impermeable dyke body, forming productive groundwater barriers and channels.',
+        flowVelocityMPerDay: 0.88,
+        darcyFluxM3PerDay: 210,
+        transmissivityM2PerDay: 240,
+        depthToWaterM: 5.2,
+        fractureApertureMm: 2.5,
+        branchNodes: [
+          { nodeIdx: 1, angleDelta: 0.62, isConjugate: true },
+          { nodeIdx: 2, angleDelta: -0.60, isConjugate: false },
+        ],
+      },
+      {
+        id: `master-fracture-${pathwayCounter++}`,
+        type: 'palaeochannel',
+        name: 'Valley Floor Alluvio-Colluvial Palaeochannel Corridor (Strike 140° NW-SE)',
+        angle: angleValleyPalaeo,
+        coords: [
+          [14.6815, 77.5975],
+          [14.6795, 77.5992],
+          [14.6772, 77.6010],
+          [14.6755, 77.6025],
+        ],
+        description: 'Valley Floor Alluvio-Colluvial Buried Palaeochannel Corridor. Coarse quartzose gravel and decomposed granite saprolite swale feeding high-yield well HW-AP-04 (11,500 LPH).',
+        flowVelocityMPerDay: 1.70,
+        darcyFluxM3PerDay: 380,
+        transmissivityM2PerDay: 430,
+        depthToWaterM: 3.8,
+        fractureApertureMm: 3.8,
+        branchNodes: [
+          { nodeIdx: 1, angleDelta: -0.50, isConjugate: false },
+          { nodeIdx: 2, angleDelta: 0.54, isConjugate: true },
+        ],
+      }
+    );
+
+    // Georeferenced Intersection Hubs for Anantapur
+    fractureIntersectionNodes.push(
+      {
+        id: 'fracture-hub-ap-1',
+        lat: 14.6832,
+        lng: 77.5992,
+        masterFractureId: 'dharwar-shear-ap',
+        branchFractureId: 'sheet-joint-ap',
+        intersectionAngleDeg: 90,
+        transmissivityEnhancementFactor: 32,
+        flowConvergenceScore: 95,
+        depthToWaterTableM: 4.5,
+        description: 'HW-AP-01 Primary Dharwar Shear & Sheet-Joint Intersection Hub (9,200 LPH with water strikes at 28m, 74m, 98m). Exceptional fractured rock transmissivity.',
+      },
+      {
+        id: 'fracture-hub-ap-2',
+        lat: 14.6772,
+        lng: 77.6010,
+        masterFractureId: 'palaeochannel-ap',
+        branchFractureId: 'dharwar-shear-ap',
+        intersectionAngleDeg: 78,
+        transmissivityEnhancementFactor: 28,
+        flowConvergenceScore: 92,
+        depthToWaterTableM: 3.8,
+        description: 'HW-AP-04 Valley Floor Palaeochannel & Splay Convergence Node (Prolific 11,500 LPH saprolite aquifer).',
+      },
+      {
+        id: 'fracture-hub-ap-3',
+        lat: 14.6810,
+        lng: 77.6005,
+        masterFractureId: 'dolerite-dyke-ap',
+        branchFractureId: 'sheet-joint-ap',
+        intersectionAngleDeg: 61,
+        transmissivityEnhancementFactor: 22,
+        flowConvergenceScore: 86,
+        depthToWaterTableM: 5.2,
+        description: 'Dolerite Dyke Fractured Chilled Margin & Extensional Splay Hub.',
+      },
+      {
+        id: 'fracture-hub-ap-4',
+        lat: 14.6845,
+        lng: 77.6035,
+        masterFractureId: 'dharwar-shear-ap',
+        branchFractureId: 'saprolite-ap',
+        intersectionAngleDeg: 72,
+        transmissivityEnhancementFactor: 18,
+        flowConvergenceScore: 80,
+        depthToWaterTableM: 5.8,
+        description: 'NE Granitic Pediplain Saprolite Joint Node near HW-AP-02.',
+      }
+    );
+
+    fractureAnalysisResult = {
+      totalMasterFractures: 4,
+      totalFractureBranches: 0,
+      totalIntersectionNodes: fractureIntersectionNodes.length,
+      primaryShearAzimuths: [
+        'NW-SE (Azimuth 136° - Dharwar Shear Lineaments)',
+        'NE-SW (Azimuth 046° - Conjugate Sheet Jointing)',
+        'ENE-WSW (Azimuth 075° - Dolerite Dyke Contacts)',
+      ],
+      meanBranchLengthM: 140,
+      dominantFractureMechanism: 'Dharwar Craton Tectonic Shear Zones, Conjugate Sheet Jointing & Dolerite Dyke Aquifer Boundaries',
+      intersectionNodes: fractureIntersectionNodes,
+    };
+  } else if (isKolar) {
+    // -------------------------------------------------------------
+    // LOCATION 5: KOLAR (Crystalline Plateau & Schist Belt Margin)
+    // Peninsular Gneiss, Amphibolite Contact Shears & Buried Paleo-Drainage
+    // -------------------------------------------------------------
+    const angleKolarShear = 12 * (Math.PI / 180);
+    const anglePegmatiteFracture = 74 * (Math.PI / 180);
+    const angleBuriedSwale = 155 * (Math.PI / 180);
+    const anglePlateauJoint = 125 * (Math.PI / 180);
+
+    masterCorridorsToCreate.push(
+      {
+        id: `master-fracture-${pathwayCounter++}`,
+        type: 'inferred_fracture',
+        name: 'Kolar Schist Belt Boundary Crustal Shear Corridor (Strike 012° NNE-SSW)',
+        angle: angleKolarShear,
+        coords: [
+          [13.1425, 78.1340],
+          [13.1398, 78.1346],
+          [13.1370, 78.1352],
+          [13.1340, 78.1358],
+          [13.1310, 78.1365],
+        ],
+        description: 'Kolar Schist Belt Boundary Crustal Shear Corridor. Flanked along the granitoid-gneiss amphibolite contact zone, delivering sustained deep fracture yield to HW-KA-01 (8,500 LPH, 45m/110m/160m strikes).',
+        flowVelocityMPerDay: 1.25,
+        darcyFluxM3PerDay: 270,
+        transmissivityM2PerDay: 300,
+        depthToWaterM: 5.5,
+        fractureApertureMm: 3.4,
+        branchNodes: [
+          { nodeIdx: 1, angleDelta: 0.56, isConjugate: true },
+          { nodeIdx: 2, angleDelta: -0.50, isConjugate: false },
+          { nodeIdx: 3, angleDelta: 0.52, isConjugate: true },
+        ],
+      },
+      {
+        id: `master-fracture-${pathwayCounter++}`,
+        type: 'inferred_fracture',
+        name: 'Transverse Pegmatite-Quartz Fracture Corridor (Strike 074° ENE-WSW)',
+        angle: anglePegmatiteFracture,
+        coords: [
+          [13.1352, 78.1305],
+          [13.1362, 78.1330],
+          [13.1370, 78.1352],
+          [13.1378, 78.1380],
+          [13.1385, 78.1405],
+        ],
+        description: 'Transverse Pegmatitic & Quartz Vein Dilational Fracture Corridor. Brittle fracture host intersecting the NNE schist shear zone at HW-KA-01.',
+        flowVelocityMPerDay: 1.10,
+        darcyFluxM3PerDay: 240,
+        transmissivityM2PerDay: 265,
+        depthToWaterM: 5.8,
+        fractureApertureMm: 2.8,
+        branchNodes: [
+          { nodeIdx: 1, angleDelta: -0.55, isConjugate: false },
+          { nodeIdx: 3, angleDelta: 0.58, isConjugate: true },
+        ],
+      },
+      {
+        id: `master-fracture-${pathwayCounter++}`,
+        type: 'palaeochannel',
+        name: 'Chintamani Watershed Buried Palaeo-Drainage Swale (Strike 155° NNW-SSE)',
+        angle: angleBuriedSwale,
+        coords: [
+          [13.1415, 78.1325],
+          [13.1388, 78.1338],
+          [13.1362, 78.1345],
+          [13.1338, 78.1352],
+          [13.1315, 78.1358],
+        ],
+        description: 'Chintamani Watershed Buried Palaeo-Drainage Swale. Ancient subsurface drainage course choked with coarse lateritic gravels and decomposed gneiss sand.',
+        flowVelocityMPerDay: 1.60,
+        darcyFluxM3PerDay: 350,
+        transmissivityM2PerDay: 395,
+        depthToWaterM: 4.8,
+        fractureApertureMm: 3.5,
+        branchNodes: [
+          { nodeIdx: 1, angleDelta: 0.52, isConjugate: true },
+          { nodeIdx: 3, angleDelta: -0.48, isConjugate: false },
+        ],
+      },
+      {
+        id: `master-fracture-${pathwayCounter++}`,
+        type: 'inferred_fracture',
+        name: 'South Plateau Extensional Joint Lineament (Strike 125° NW-SE)',
+        angle: anglePlateauJoint,
+        coords: [
+          [13.1350, 78.1330],
+          [13.1335, 78.1365],
+          [13.1320, 78.1390],
+        ],
+        description: 'South Plateau Extensional Joint Lineament. Bedrock tension jointing traversing near HW-KA-02.',
+        flowVelocityMPerDay: 0.75,
+        darcyFluxM3PerDay: 165,
+        transmissivityM2PerDay: 185,
+        depthToWaterM: 6.2,
+        fractureApertureMm: 2.1,
+        branchNodes: [
+          { nodeIdx: 1, angleDelta: -0.52, isConjugate: false },
+        ],
+      }
+    );
+
+    // Georeferenced Intersection Hubs for Kolar
+    fractureIntersectionNodes.push(
+      {
+        id: 'fracture-hub-ka-1',
+        lat: 13.1370,
+        lng: 78.1352,
+        masterFractureId: 'kolar-schist-ka',
+        branchFractureId: 'pegmatite-ka',
+        intersectionAngleDeg: 62,
+        transmissivityEnhancementFactor: 34,
+        flowConvergenceScore: 94,
+        depthToWaterTableM: 5.5,
+        description: 'HW-KA-01 Kolar Schist Belt Crustal Shear & Pegmatite Fracture Hub (8,500 LPH in fractured banded gneiss). High hydraulic conductivity.',
+      },
+      {
+        id: 'fracture-hub-ka-2',
+        lat: 13.1362,
+        lng: 78.1345,
+        masterFractureId: 'palaeoswale-ka',
+        branchFractureId: 'pegmatite-ka',
+        intersectionAngleDeg: 81,
+        transmissivityEnhancementFactor: 26,
+        flowConvergenceScore: 88,
+        depthToWaterTableM: 4.8,
+        description: 'Chintamani Buried Swale & Transverse Fracture Recharge Crossing.',
+      },
+      {
+        id: 'fracture-hub-ka-3',
+        lat: 13.1335,
+        lng: 78.1365,
+        masterFractureId: 'plateau-joint-ka',
+        branchFractureId: 'kolar-schist-ka',
+        intersectionAngleDeg: 67,
+        transmissivityEnhancementFactor: 20,
+        flowConvergenceScore: 81,
+        depthToWaterTableM: 6.2,
+        description: 'HW-KA-02 Southern Plateau Joint & Shear Intersection Node.',
+      },
+      {
+        id: 'fracture-hub-ka-4',
+        lat: 13.1395,
+        lng: 78.1345,
+        masterFractureId: 'kolar-schist-ka',
+        branchFractureId: 'foliation-ka',
+        intersectionAngleDeg: 70,
+        transmissivityEnhancementFactor: 18,
+        flowConvergenceScore: 78,
+        depthToWaterTableM: 6.8,
+        description: 'Northern Crystalline Foliation & Stress Relief Joint Hub.',
+      }
+    );
+
+    fractureAnalysisResult = {
+      totalMasterFractures: 4,
+      totalFractureBranches: 0,
+      totalIntersectionNodes: fractureIntersectionNodes.length,
+      primaryShearAzimuths: [
+        'NNE-SSW (Azimuth 012° - Kolar Schist Margin Shears)',
+        'ENE-WSW (Azimuth 074° - Pegmatite Vein Fractures)',
+        'NNW-SSE (Azimuth 155° - Paleo-Swale Corridors)',
+      ],
+      meanBranchLengthM: 130,
+      dominantFractureMechanism: 'Deep Migmatitic Gneiss Crustal Shearing, Pegmatitic Tension Fractures & Buried Paleo-Drainage Channels',
+      intersectionNodes: fractureIntersectionNodes,
+    };
+  } else if (isNagpur) {
+    // -------------------------------------------------------------
+    // LOCATION 6: NAGPUR (Deccan Traps Basaltic Province)
+    // Horizontal Basalt Traps, Columnar Cooling Joints & Vesicular Flow Contacts
+    // -------------------------------------------------------------
+    const angleNarmadaBasalt = 95 * (Math.PI / 180);
+    const angleColumnarCooling = 10 * (Math.PI / 180);
+    const angleVesicularContact = 115 * (Math.PI / 180);
+    const angleKatolTransverse = 145 * (Math.PI / 180);
+
+    masterCorridorsToCreate.push(
+      {
+        id: `master-fracture-${pathwayCounter++}`,
+        type: 'inferred_fracture',
+        name: 'Master Narmada-Tapi Lineament Basalt Fracture Corridor (Strike 095° E-W)',
+        angle: angleNarmadaBasalt,
+        coords: [
+          [21.1465, 79.0835],
+          [21.1464, 79.0855],
+          [21.1462, 79.0875],
+          [21.1460, 79.0900],
+          [21.1458, 79.0925],
+        ],
+        description: 'Master Narmada-Tapi Tectonic Lineament Basalt Fracture Corridor. Regional brittle fault system cutting horizontal Deccan trap flow sheets, feeding HW-MH-01 (14,000 LPH, 14m/42m strikes).',
+        flowVelocityMPerDay: 1.40,
+        darcyFluxM3PerDay: 320,
+        transmissivityM2PerDay: 350,
+        depthToWaterM: 3.5,
+        fractureApertureMm: 3.6,
+        branchNodes: [
+          { nodeIdx: 1, angleDelta: 0.58, isConjugate: true },
+          { nodeIdx: 2, angleDelta: -0.55, isConjugate: false },
+          { nodeIdx: 3, angleDelta: 0.50, isConjugate: true },
+        ],
+      },
+      {
+        id: `master-fracture-${pathwayCounter++}`,
+        type: 'inferred_fracture',
+        name: 'Columnar Basalt Hexagonal Cooling Joint Corridor (Strike 010° N-S)',
+        angle: angleColumnarCooling,
+        coords: [
+          [21.1492, 79.0870],
+          [21.1478, 79.0873],
+          [21.1462, 79.0875],
+          [21.1445, 79.0878],
+          [21.1428, 79.0880],
+        ],
+        description: 'Columnar Basalt Hexagonal Cooling Joint Corridor. Vertical polygonal thermal contraction joints providing high vertical hydraulic conductivity and secondary storage.',
+        flowVelocityMPerDay: 1.20,
+        darcyFluxM3PerDay: 260,
+        transmissivityM2PerDay: 290,
+        depthToWaterM: 4.1,
+        fractureApertureMm: 3.1,
+        branchNodes: [
+          { nodeIdx: 1, angleDelta: -0.56, isConjugate: false },
+          { nodeIdx: 3, angleDelta: 0.54, isConjugate: true },
+        ],
+      },
+      {
+        id: `master-fracture-${pathwayCounter++}`,
+        type: 'palaeochannel',
+        name: 'Vesicular-Amygdaloidal Interflow Contact Aquifer Belt (Strike 115° WNW-ESE)',
+        angle: angleVesicularContact,
+        coords: [
+          [21.1485, 79.0840],
+          [21.1472, 79.0862],
+          [21.1462, 79.0875],
+          [21.1450, 79.0895],
+          [21.1438, 79.0915],
+        ],
+        description: 'Vesicular-Amygdaloidal Interflow Contact Aquifer Belt. Highly permeable horizontal flow top and red bole horizon, generating prolific aquifer conditions at HW-MH-01.',
+        flowVelocityMPerDay: 1.80,
+        darcyFluxM3PerDay: 420,
+        transmissivityM2PerDay: 480,
+        depthToWaterM: 3.2,
+        fractureApertureMm: 4.0,
+        branchNodes: [
+          { nodeIdx: 1, angleDelta: 0.50, isConjugate: true },
+          { nodeIdx: 2, angleDelta: -0.52, isConjugate: false },
+        ],
+      },
+      {
+        id: `master-fracture-${pathwayCounter++}`,
+        type: 'inferred_fracture',
+        name: 'Katol Valley Transverse Joint Zone (Strike 145° NW-SE)',
+        angle: angleKatolTransverse,
+        coords: [
+          [21.1485, 79.0850],
+          [21.1468, 79.0870],
+          [21.1448, 79.0898],
+          [21.1430, 79.0920],
+        ],
+        description: 'Katol Valley Transverse Joint Zone. Oblique stress-release shear corridor cutting through lava flow layers.',
+        flowVelocityMPerDay: 0.95,
+        darcyFluxM3PerDay: 205,
+        transmissivityM2PerDay: 230,
+        depthToWaterM: 4.9,
+        fractureApertureMm: 2.4,
+        branchNodes: [
+          { nodeIdx: 1, angleDelta: -0.50, isConjugate: false },
+        ],
+      }
+    );
+
+    // Georeferenced Intersection Hubs for Nagpur
+    fractureIntersectionNodes.push(
+      {
+        id: 'fracture-hub-mh-1',
+        lat: 21.1462,
+        lng: 79.0875,
+        masterFractureId: 'basalt-narmada-mh',
+        branchFractureId: 'columnar-cooling-mh',
+        intersectionAngleDeg: 85,
+        transmissivityEnhancementFactor: 38,
+        flowConvergenceScore: 97,
+        depthToWaterTableM: 3.5,
+        description: 'HW-MH-01 Deccan Basalt Triple Junction (Narmada-Tapi Lineament, Columnar Cooling Joint & Vesicular Flow Contact; 14,000 LPH at 14m and 42m strikes). Superior storage capacity.',
+      },
+      {
+        id: 'fracture-hub-mh-2',
+        lat: 21.1472,
+        lng: 79.0862,
+        masterFractureId: 'vesicular-contact-mh',
+        branchFractureId: 'katol-trans-mh',
+        intersectionAngleDeg: 70,
+        transmissivityEnhancementFactor: 25,
+        flowConvergenceScore: 87,
+        depthToWaterTableM: 4.2,
+        description: 'Northwest Vesicular Lava Flow Top & Transverse Joint Intersection Node.',
+      },
+      {
+        id: 'fracture-hub-mh-3',
+        lat: 21.1448,
+        lng: 79.0898,
+        masterFractureId: 'katol-trans-mh',
+        branchFractureId: 'basalt-narmada-mh',
+        intersectionAngleDeg: 50,
+        transmissivityEnhancementFactor: 22,
+        flowConvergenceScore: 84,
+        depthToWaterTableM: 4.9,
+        description: 'Southeast Basalt Dip Slope Recharge Convergence Hub.',
+      },
+      {
+        id: 'fracture-hub-mh-4',
+        lat: 21.1480,
+        lng: 79.0874,
+        masterFractureId: 'columnar-cooling-mh',
+        branchFractureId: 'cooling-joint-mh',
+        intersectionAngleDeg: 75,
+        transmissivityEnhancementFactor: 19,
+        flowConvergenceScore: 79,
+        depthToWaterTableM: 5.4,
+        description: 'Northern Columnar Joint Polygon Intersection Node.',
+      }
+    );
+
+    fractureAnalysisResult = {
+      totalMasterFractures: 4,
+      totalFractureBranches: 0,
+      totalIntersectionNodes: fractureIntersectionNodes.length,
+      primaryShearAzimuths: [
+        'E-W (Azimuth 095° - Deccan Regional Tectonic Lineaments)',
+        'N-S (Azimuth 010° - Columnar Hexagonal Cooling Joints)',
+        'WNW-ESE (Azimuth 115° - Vesicular Flow Tops)',
+      ],
+      meanBranchLengthM: 135,
+      dominantFractureMechanism: 'Horizontal Deccan Trap Flow Stratigraphy, Columnar Basalt Cooling Joints & Vesicular Lava Flow Interflow Contacts',
       intersectionNodes: fractureIntersectionNodes,
     };
   } else {
