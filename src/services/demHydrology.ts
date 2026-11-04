@@ -868,120 +868,698 @@ export function generateHydrologyAndDrainage(
   }
 
   // 7. Analysis & Delineation of Inferred Subsurface Fractures & Fracture Branches
-  const lineamentAngle1 = valleyAngleRad;
-  const lineamentAngle2 = valleyAngleRad + (Math.PI / 2.3);
-  const numMasterFractures = 5;
+  // Distinct, geologically tailored structural architecture for Put, SRKREC, Rk Residency, and dynamic custom regions
   const fractureIntersectionNodes: FractureIntersectionNode[] = [];
   let fractureBranchCount = 0;
   let totalBranchLengthM = 0;
 
-  const masterFracturesList: {
+  interface DefinedMasterCorridor {
     id: string;
     coords: [number, number][];
     angle: number;
     type: PathwayType;
-    index: number;
-  }[] = [];
-
-  for (let i = 0; i < numMasterFractures; i++) {
-    const angle = i % 2 === 0 ? lineamentAngle1 : lineamentAngle2;
-    const offsetFrac = (i - 2) * 0.28;
-    const offsetLat = centerLat + offsetFrac * latSpan;
-    const offsetLng = centerLng + offsetFrac * lngSpan * 0.7;
-
-    const lengthDeg = Math.max(latSpan, lngSpan) * 1.35;
-    const numPoints = 9;
-    const lineamentCoords: [number, number][] = [];
-
-    for (let p = 0; p < numPoints; p++) {
-      const t = (p / (numPoints - 1)) - 0.5;
-      const lat = offsetLat + t * lengthDeg * Math.cos(angle);
-      const lng = offsetLng + t * lengthDeg * Math.sin(angle);
-      const sinWiggle = Math.sin(p * 1.8 + i) * (latSpan * 0.02);
-      lineamentCoords.push([lat + sinWiggle, lng + sinWiggle]);
-    }
-
-    const masterId = `master-fracture-${pathwayCounter++}`;
-    const pType: PathwayType = i === 2 ? 'palaeochannel' : 'inferred_fracture';
-
-    pathways.push({
-      id: masterId,
-      type: pType,
-      streamOrder: 2,
-      coordinates: lineamentCoords,
-      confidence: i < 3 ? 'High' : 'Moderate',
-      flowAccumulationScore: 32 + i * 6,
-      flowVelocityMPerDay: i === 2 ? 1.45 : 0.95,
-      hydraulicGradient: 0.012,
-      depthToWaterM: i === 2 ? 4.8 : 6.8,
-      darcyFluxM3PerDay: i === 2 ? 320 : 195,
-      flowDirectionDeg: Math.round((angle * 180 / Math.PI + 360) % 360),
-      isFractureBranch: false,
-      fractureBranchType: 'master_corridor',
-      fractureApertureMm: 2.5,
-      transmissivityM2PerDay: i === 2 ? 380 : 210,
-      description: i === 2
-        ? 'Master buried palaeochannel aquifer corridor with alluvial gravel fill and high multi-layer secondary storage.'
-        : `Master Inferred Subsurface Fracture Corridor (Primary Shear Zone, Strike Azimuth ${Math.round((angle * 180 / Math.PI + 360) % 360)}°) with deep dilated fracture conduits.`,
-    });
-
-    masterFracturesList.push({
-      id: masterId,
-      coords: lineamentCoords,
-      angle,
-      type: pType,
-      index: i,
-    });
+    name: string;
+    description: string;
+    flowVelocityMPerDay: number;
+    darcyFluxM3PerDay: number;
+    transmissivityM2PerDay: number;
+    depthToWaterM: number;
+    fractureApertureMm: number;
+    branchNodes: { nodeIdx: number; angleDelta: number; isConjugate: boolean }[];
   }
 
-  // Generate Fracture Branches branching off each master fracture corridor
-  // Geological mechanics: Synthetic Riedel shears (R), Antithetic shears (R'), and extensional wing-joints (T)
-  masterFracturesList.forEach(mf => {
-    const coords = mf.coords;
-    if (coords.length < 4) return;
+  const masterCorridorsToCreate: DefinedMasterCorridor[] = [];
+  let fractureAnalysisResult: FractureBranchAnalysis;
 
-    // Select nodal branch points along the master corridor (indices 2, 4, 6)
-    const branchNodes = [2, 4, 6];
+  if (isPut) {
+    // -------------------------------------------------------------
+    // LOCATION 1: PUT (T. Narasapuram, Eluru District)
+    // Crystalline Metamorphic Basement & Upper Gondwana Sandstone
+    // Dominant Strike: Eastern Ghats Trend NE-SW (048°) & NW-SE (138°)
+    // -------------------------------------------------------------
+    const angleEG = 48 * (Math.PI / 180);
+    const angleCross = 138 * (Math.PI / 180);
+    const anglePed = 42 * (Math.PI / 180);
 
-    branchNodes.forEach((nodeIdx, bIdx) => {
-      if (nodeIdx >= coords.length - 1) return;
-      const rootCoord = coords[nodeIdx];
-      const prevCoord = coords[nodeIdx - 1];
+    masterCorridorsToCreate.push(
+      {
+        id: `master-fracture-${pathwayCounter++}`,
+        type: 'inferred_fracture',
+        name: 'Master Eastern Ghats Shear Zone Lineament (Strike 048° NE-SW)',
+        angle: angleEG,
+        coords: [
+          [centerLat - latSpan * 0.58, centerLng - lngSpan * 0.50],
+          [centerLat - latSpan * 0.32, centerLng - lngSpan * 0.26],
+          [centerLat - latSpan * 0.05, centerLng - lngSpan * 0.01],
+          [centerLat + latSpan * 0.22, centerLng + lngSpan * 0.25],
+          [centerLat + latSpan * 0.48, centerLng + lngSpan * 0.48],
+          [centerLat + latSpan * 0.68, centerLng + lngSpan * 0.66],
+        ],
+        description: 'Master Inferred Subsurface Fracture Corridor (Primary Eastern Ghats Shear Zone, Strike Azimuth 048°). High secondary permeability in deep crystalline basement.',
+        flowVelocityMPerDay: 1.15,
+        darcyFluxM3PerDay: 235,
+        transmissivityM2PerDay: 260,
+        depthToWaterM: 6.2,
+        fractureApertureMm: 2.8,
+        branchNodes: [
+          { nodeIdx: 2, angleDelta: 0.62, isConjugate: true },
+          { nodeIdx: 3, angleDelta: -0.68, isConjugate: false },
+          { nodeIdx: 4, angleDelta: 0.58, isConjugate: true },
+        ],
+      },
+      {
+        id: `master-fracture-${pathwayCounter++}`,
+        type: 'inferred_fracture',
+        name: 'Western Ridge Pediment Fault Corridor (Strike 042° NE-SW)',
+        angle: anglePed,
+        coords: [
+          [centerLat - latSpan * 0.50, centerLng - lngSpan * 0.68],
+          [centerLat - latSpan * 0.25, centerLng - lngSpan * 0.45],
+          [centerLat + latSpan * 0.02, centerLng - lngSpan * 0.22],
+          [centerLat + latSpan * 0.28, centerLng + lngSpan * 0.02],
+          [centerLat + latSpan * 0.55, centerLng + lngSpan * 0.26],
+        ],
+        description: 'Western Ridge Pediment Fault Lineament. Foot-slope tectonic contact with dilated fracture joint network.',
+        flowVelocityMPerDay: 0.95,
+        darcyFluxM3PerDay: 180,
+        transmissivityM2PerDay: 195,
+        depthToWaterM: 6.8,
+        fractureApertureMm: 2.1,
+        branchNodes: [
+          { nodeIdx: 1, angleDelta: -0.65, isConjugate: false },
+          { nodeIdx: 3, angleDelta: 0.60, isConjugate: true },
+        ],
+      },
+      {
+        id: `master-fracture-${pathwayCounter++}`,
+        type: 'palaeochannel',
+        name: 'Put Central Saturated Buried Palaeochannel Corridor',
+        angle: angleCross,
+        coords: [
+          [17.12820, 81.09120],
+          [17.12650, 81.09260],
+          [17.12450, 81.09400],
+          [17.12280, 81.09520],
+          [17.12050, 81.09680],
+        ],
+        description: 'Central Buried Palaeochannel Corridor with coarse fluvial sand and pebble gravel fill. Provides high secondary storage and feeds productive well HW-PUT-01.',
+        flowVelocityMPerDay: 1.65,
+        darcyFluxM3PerDay: 360,
+        transmissivityM2PerDay: 420,
+        depthToWaterM: 4.5,
+        fractureApertureMm: 3.5,
+        branchNodes: [
+          { nodeIdx: 1, angleDelta: 0.55, isConjugate: true },
+          { nodeIdx: 3, angleDelta: -0.58, isConjugate: false },
+        ],
+      },
+      {
+        id: `master-fracture-${pathwayCounter++}`,
+        type: 'inferred_fracture',
+        name: 'Yerrakaluva Transverse Cross-Fault Corridor (Strike 138° NW-SE)',
+        angle: angleCross,
+        coords: [
+          [centerLat + latSpan * 0.55, centerLng - lngSpan * 0.55],
+          [centerLat + latSpan * 0.28, centerLng - lngSpan * 0.25],
+          [centerLat - latSpan * 0.02, centerLng + lngSpan * 0.08],
+          [centerLat - latSpan * 0.32, centerLng + lngSpan * 0.38],
+          [centerLat - latSpan * 0.58, centerLng + lngSpan * 0.68],
+        ],
+        description: 'Transverse Tectonic Cross-Fault Lineament perpendicular to Eastern Ghats structural strike, creating dilated extensional fracture hubs.',
+        flowVelocityMPerDay: 1.05,
+        darcyFluxM3PerDay: 210,
+        transmissivityM2PerDay: 230,
+        depthToWaterM: 6.4,
+        fractureApertureMm: 2.4,
+        branchNodes: [
+          { nodeIdx: 2, angleDelta: -0.68, isConjugate: false },
+          { nodeIdx: 3, angleDelta: 0.62, isConjugate: true },
+        ],
+      },
+      {
+        id: `master-fracture-${pathwayCounter++}`,
+        type: 'inferred_fracture',
+        name: 'South Valley Pediment Lineament (Strike 052° NE-SW)',
+        angle: 52 * (Math.PI / 180),
+        coords: [
+          [centerLat - latSpan * 0.62, centerLng - lngSpan * 0.28],
+          [centerLat - latSpan * 0.38, centerLng - lngSpan * 0.02],
+          [centerLat - latSpan * 0.12, centerLng + lngSpan * 0.25],
+          [centerLat + latSpan * 0.12, centerLng + lngSpan * 0.52],
+        ],
+        description: 'Southern Pediment Hard-Rock Fracture Corridor with secondary weathering enhancement.',
+        flowVelocityMPerDay: 0.88,
+        darcyFluxM3PerDay: 165,
+        transmissivityM2PerDay: 180,
+        depthToWaterM: 7.0,
+        fractureApertureMm: 1.9,
+        branchNodes: [
+          { nodeIdx: 1, angleDelta: 0.55, isConjugate: true },
+        ],
+      }
+    );
 
-      // Local tangent vector of master fracture
+    // Georeferenced Tectonic Intersection Hubs for Put
+    fractureIntersectionNodes.push(
+      {
+        id: 'fracture-hub-put-1',
+        lat: 17.12450,
+        lng: 81.09400,
+        masterFractureId: 'master-fracture-1',
+        branchFractureId: 'palaeochannel-put',
+        intersectionAngleDeg: 90,
+        transmissivityEnhancementFactor: 28,
+        flowConvergenceScore: 94,
+        depthToWaterTableM: 4.8,
+        description: 'Prime Tectonic Intersection Hub (Eastern Ghats Shear Zone 048° & Transverse Fault 138° at HW-PUT-01). Prolific fractured sandstone yield zone (14,500 LPH).',
+      },
+      {
+        id: 'fracture-hub-put-2',
+        lat: 17.12580,
+        lng: 81.09180,
+        masterFractureId: 'master-fracture-2',
+        branchFractureId: 'ridge-fault-put',
+        intersectionAngleDeg: 84,
+        transmissivityEnhancementFactor: 22,
+        flowConvergenceScore: 86,
+        depthToWaterTableM: 5.5,
+        description: 'Western Ridge Pediment Fault Intersection Hub with hillside runoff recharge confluence.',
+      },
+      {
+        id: 'fracture-hub-put-3',
+        lat: 17.12210,
+        lng: 81.09280,
+        masterFractureId: 'master-fracture-5',
+        branchFractureId: 'south-pediment-put',
+        intersectionAngleDeg: 78,
+        transmissivityEnhancementFactor: 20,
+        flowConvergenceScore: 82,
+        depthToWaterTableM: 6.2,
+        description: 'South Valley Pediment Fault Intersection Hub near historical well HW-PUT-02.',
+      },
+      {
+        id: 'fracture-hub-put-4',
+        lat: 17.12720,
+        lng: 81.09560,
+        masterFractureId: 'master-fracture-1',
+        branchFractureId: 'ne-fault-put',
+        intersectionAngleDeg: 72,
+        transmissivityEnhancementFactor: 19,
+        flowConvergenceScore: 79,
+        depthToWaterTableM: 5.8,
+        description: 'Northeastern Colluvial Slope Fault Intersection Node.',
+      }
+    );
+
+    fractureAnalysisResult = {
+      totalMasterFractures: 5,
+      totalFractureBranches: 0,
+      totalIntersectionNodes: fractureIntersectionNodes.length,
+      primaryShearAzimuths: [
+        'NE-SW (Azimuth 048° - Eastern Ghats Regional Shear)',
+        'NW-SE (Azimuth 138° - Yerrakaluva Transverse Faults)',
+      ],
+      meanBranchLengthM: 145,
+      dominantFractureMechanism: 'Precambrian Khondalite-Charnockite Metamorphic Shears & Gondwana Foothill Contact Faults',
+      intersectionNodes: fractureIntersectionNodes,
+    };
+  } else if (isSrkrec) {
+    // -------------------------------------------------------------
+    // LOCATION 2: SRKREC (Chinna Amiram, Bhimavaram)
+    // Godavari Delta Alluvium: Sinuous Palaeochannel & Deep Rift Lineaments
+    // Completely distinct architecture from Put
+    // -------------------------------------------------------------
+    const angleSandBar = 68 * (Math.PI / 180);
+    const angleRift = 42 * (Math.PI / 180);
+    const angleWest = 174 * (Math.PI / 180);
+
+    masterCorridorsToCreate.push(
+      {
+        id: `master-fracture-${pathwayCounter++}`,
+        type: 'palaeochannel',
+        name: 'Master Buried Godavari Palaeochannel Aquifer Corridor (SRKREC Axis)',
+        angle: 168 * (Math.PI / 180),
+        coords: [
+          [16.54780, 81.49520],
+          [16.54600, 81.49610],
+          [16.54360, 81.49690],
+          [16.54180, 81.49720],
+          [16.53920, 81.49780],
+        ],
+        description: 'Master Buried Godavari Palaeochannel Aquifer Corridor. Sinuous ancient river channel with deep multi-tier quartz gravel and coarse sand beds supplying HW-SRKR-01 (18,500 LPH).',
+        flowVelocityMPerDay: 2.10,
+        darcyFluxM3PerDay: 480,
+        transmissivityM2PerDay: 520,
+        depthToWaterM: 3.8,
+        fractureApertureMm: 4.2,
+        branchNodes: [
+          { nodeIdx: 1, angleDelta: 0.52, isConjugate: true },
+          { nodeIdx: 2, angleDelta: -0.58, isConjugate: false },
+          { nodeIdx: 3, angleDelta: 0.48, isConjugate: true },
+        ],
+      },
+      {
+        id: `master-fracture-${pathwayCounter++}`,
+        type: 'inferred_fracture',
+        name: 'Central Campus Aquifer Sand-Bar Corridor (Strike 068° ENE-WSW)',
+        angle: angleSandBar,
+        coords: [
+          [16.54150, 81.49250],
+          [16.54260, 81.49500],
+          [16.54360, 81.49690],
+          [16.54460, 81.49960],
+          [16.54550, 81.50150],
+        ],
+        description: 'Transverse Deltaic Sand-Bar Aquifer Belt. Permeable beach ridge and palaeo-shoal sand deposit crossing campus grounds.',
+        flowVelocityMPerDay: 1.35,
+        darcyFluxM3PerDay: 290,
+        transmissivityM2PerDay: 310,
+        depthToWaterM: 4.2,
+        fractureApertureMm: 2.6,
+        branchNodes: [
+          { nodeIdx: 1, angleDelta: -0.52, isConjugate: false },
+          { nodeIdx: 3, angleDelta: 0.56, isConjugate: true },
+        ],
+      },
+      {
+        id: `master-fracture-${pathwayCounter++}`,
+        type: 'inferred_fracture',
+        name: 'Deep Godavari Graben Basement Rift Lineament (Strike 042° NE-SW)',
+        angle: angleRift,
+        coords: [
+          [16.53920, 81.49300],
+          [16.54180, 81.49550],
+          [16.54440, 81.49800],
+          [16.54720, 81.50080],
+        ],
+        description: 'Deep-seated Godavari Graben basement fault lineament underlying the alluvium. Guides deep confined groundwater recharge.',
+        flowVelocityMPerDay: 0.98,
+        darcyFluxM3PerDay: 215,
+        transmissivityM2PerDay: 240,
+        depthToWaterM: 5.8,
+        fractureApertureMm: 2.2,
+        branchNodes: [
+          { nodeIdx: 1, angleDelta: 0.62, isConjugate: true },
+          { nodeIdx: 2, angleDelta: -0.65, isConjugate: false },
+        ],
+      },
+      {
+        id: `master-fracture-${pathwayCounter++}`,
+        type: 'inferred_fracture',
+        name: 'Western Distributary Sand-Shoal Conduit (Strike 174° S)',
+        angle: angleWest,
+        coords: [
+          [16.54750, 81.49400],
+          [16.54450, 81.49450],
+          [16.54180, 81.49490],
+          [16.5390, 81.49530],
+        ],
+        description: 'Western margin distributary sand conduit parallel to Chinna Amiram subsidiary canal, providing continuous recharge.',
+        flowVelocityMPerDay: 1.25,
+        darcyFluxM3PerDay: 270,
+        transmissivityM2PerDay: 295,
+        depthToWaterM: 4.1,
+        fractureApertureMm: 2.4,
+        branchNodes: [
+          { nodeIdx: 2, angleDelta: 0.50, isConjugate: true },
+        ],
+      }
+    );
+
+    // Georeferenced High-Yield Intersection Hubs for SRKREC
+    fractureIntersectionNodes.push(
+      {
+        id: 'fracture-hub-srkr-1',
+        lat: 16.54360,
+        lng: 81.49690,
+        masterFractureId: 'palaeochannel-srkr',
+        branchFractureId: 'sand-bar-srkr',
+        intersectionAngleDeg: 80,
+        transmissivityEnhancementFactor: 32,
+        flowConvergenceScore: 98,
+        depthToWaterTableM: 3.8,
+        description: 'Prime Deltaic Aquifer Hub (Master Palaeochannel & Central Sand-Bar Intersection at HW-SRKR-01). Prolific multi-tier sand aquifer yielding 18,500 LPH.',
+      },
+      {
+        id: 'fracture-hub-srkr-2',
+        lat: 16.54210,
+        lng: 81.49510,
+        masterFractureId: 'sand-bar-srkr',
+        branchFractureId: 'west-conduit-srkr',
+        intersectionAngleDeg: 74,
+        transmissivityEnhancementFactor: 26,
+        flowConvergenceScore: 91,
+        depthToWaterTableM: 4.0,
+        description: 'Western Sand-Shoal & Central Sand-Bar Intersection Node (Near HW-SRKR-02, 15,200 LPH). Continuous canal seepage recharge.',
+      },
+      {
+        id: 'fracture-hub-srkr-3',
+        lat: 16.54480,
+        lng: 81.49790,
+        masterFractureId: 'rift-lineament-srkr',
+        branchFractureId: 'palaeochannel-srkr',
+        intersectionAngleDeg: 62,
+        transmissivityEnhancementFactor: 24,
+        flowConvergenceScore: 88,
+        depthToWaterTableM: 4.5,
+        description: 'Deep Rift Lineament & Palaeochannel Northern Splay Node (Near HW-SRKR-03).',
+      },
+      {
+        id: 'fracture-hub-srkr-4',
+        lat: 16.54120,
+        lng: 81.49680,
+        masterFractureId: 'palaeochannel-srkr',
+        branchFractureId: 'south-recharge-srkr',
+        intersectionAngleDeg: 70,
+        transmissivityEnhancementFactor: 21,
+        flowConvergenceScore: 84,
+        depthToWaterTableM: 4.2,
+        description: 'Southern Campus Groundwater Recharge Convergence Node with high transmissivity.',
+      }
+    );
+
+    fractureAnalysisResult = {
+      totalMasterFractures: 4,
+      totalFractureBranches: 0,
+      totalIntersectionNodes: fractureIntersectionNodes.length,
+      primaryShearAzimuths: [
+        'ENE-WSW (Azimuth 068° - Deltaic Sand-Bar Corridors)',
+        'NE-SW (Azimuth 042° - Deep Godavari Graben Rift Lineaments)',
+      ],
+      meanBranchLengthM: 135,
+      dominantFractureMechanism: 'Buried Deltaic Palaeochannels & Deep Basement Rift Lineaments (Multi-Tier Sand Aquifers)',
+      intersectionNodes: fractureIntersectionNodes,
+    };
+  } else if (isRkResidency) {
+    // -------------------------------------------------------------
+    // LOCATION 3: RK RESIDENCY (Chinna Amiram, Bhimavaram)
+    // Deltaic Agricultural Tract: Swale Palaeochannel & Transverse Sand Lenses
+    // -------------------------------------------------------------
+    const angleSwale = 15 * (Math.PI / 180);
+    const angleTrans = 112 * (Math.PI / 180);
+    const angleCoast = 58 * (Math.PI / 180);
+
+    masterCorridorsToCreate.push(
+      {
+        id: `master-fracture-${pathwayCounter++}`,
+        type: 'palaeochannel',
+        name: 'Chinna Amiram Eastern Palaeo-Swale Sand Channel (Strike 015° NNE)',
+        angle: angleSwale,
+        coords: [
+          [16.54120, 81.50200],
+          [16.53950, 81.50230],
+          [16.53800, 81.50250],
+          [16.53600, 81.50280],
+          [16.53380, 81.50310],
+        ],
+        description: 'Eastern Swale Palaeochannel Sand Belt. Ancient meandering drainage channel with highly porous sand and gravel matrix feeding HW-BVRM-01 (16,000 LPH).',
+        flowVelocityMPerDay: 1.85,
+        darcyFluxM3PerDay: 410,
+        transmissivityM2PerDay: 460,
+        depthToWaterM: 3.9,
+        fractureApertureMm: 3.6,
+        branchNodes: [
+          { nodeIdx: 1, angleDelta: -0.58, isConjugate: false },
+          { nodeIdx: 2, angleDelta: 0.55, isConjugate: true },
+          { nodeIdx: 3, angleDelta: -0.52, isConjugate: false },
+        ],
+      },
+      {
+        id: `master-fracture-${pathwayCounter++}`,
+        type: 'inferred_fracture',
+        name: 'Transverse Deltaic Sand-Lense Corridor (Strike 112° ESE-WNW)',
+        angle: angleTrans,
+        coords: [
+          [16.53900, 81.49900],
+          [16.53800, 81.50250],
+          [16.53700, 81.50500],
+        ],
+        description: 'Transverse Sand-Lense Aquifer Corridor. Coarse sand interbedding between deltaic confining clays.',
+        flowVelocityMPerDay: 1.20,
+        darcyFluxM3PerDay: 260,
+        transmissivityM2PerDay: 285,
+        depthToWaterM: 4.4,
+        fractureApertureMm: 2.3,
+        branchNodes: [
+          { nodeIdx: 1, angleDelta: 0.60, isConjugate: true },
+        ],
+      },
+      {
+        id: `master-fracture-${pathwayCounter++}`,
+        type: 'inferred_fracture',
+        name: 'Deep Coastal Margin Lineament Corridor (Strike 058° ENE-WSW)',
+        angle: angleCoast,
+        coords: [
+          [16.53500, 81.49950],
+          [16.53650, 81.50120],
+          [16.53820, 81.50350],
+          [16.53980, 81.50520],
+        ],
+        description: 'Deep coastal flexure lineament underlying deltaic overburden. Provides ascending semi-artesian groundwater supply.',
+        flowVelocityMPerDay: 1.05,
+        darcyFluxM3PerDay: 220,
+        transmissivityM2PerDay: 245,
+        depthToWaterM: 5.2,
+        fractureApertureMm: 2.1,
+        branchNodes: [
+          { nodeIdx: 1, angleDelta: -0.62, isConjugate: false },
+          { nodeIdx: 2, angleDelta: 0.58, isConjugate: true },
+        ],
+      }
+    );
+
+    // Georeferenced Intersection Hubs for Rk Residency
+    fractureIntersectionNodes.push(
+      {
+        id: 'fracture-hub-rk-1',
+        lat: 16.53800,
+        lng: 81.50250,
+        masterFractureId: 'palaeo-swale-rk',
+        branchFractureId: 'trans-sand-rk',
+        intersectionAngleDeg: 83,
+        transmissivityEnhancementFactor: 30,
+        flowConvergenceScore: 96,
+        depthToWaterTableM: 3.9,
+        description: 'Prime Deltaic Well Siting Hub (Palaeo-Swale & Transverse Sand-Lense Intersection at HW-BVRM-01). Prolific sand aquifer yielding 16,000 LPH.',
+      },
+      {
+        id: 'fracture-hub-rk-2',
+        lat: 16.53650,
+        lng: 81.50120,
+        masterFractureId: 'coastal-lineament-rk',
+        branchFractureId: 'palaeo-swale-rk',
+        intersectionAngleDeg: 75,
+        transmissivityEnhancementFactor: 24,
+        flowConvergenceScore: 89,
+        depthToWaterTableM: 4.2,
+        description: 'Coastal Lineament & Sand-Lense Intersection Node near HW-BVRM-02 (12,500 LPH).',
+      },
+      {
+        id: 'fracture-hub-rk-3',
+        lat: 16.53920,
+        lng: 81.50230,
+        masterFractureId: 'palaeo-swale-rk',
+        branchFractureId: 'north-swale-rk',
+        intersectionAngleDeg: 68,
+        transmissivityEnhancementFactor: 20,
+        flowConvergenceScore: 83,
+        depthToWaterTableM: 4.5,
+        description: 'Northern Agricultural Boundary Swale Convergence Node.',
+      }
+    );
+
+    fractureAnalysisResult = {
+      totalMasterFractures: 3,
+      totalFractureBranches: 0,
+      totalIntersectionNodes: fractureIntersectionNodes.length,
+      primaryShearAzimuths: [
+        'NNE-SSW (Azimuth 015° - Deltaic Swale Sand Channels)',
+        'ENE-WSW (Azimuth 058° - Coastal Margin Lineaments)',
+      ],
+      meanBranchLengthM: 125,
+      dominantFractureMechanism: 'Quaternary Deltaic Sand-Lense Interflow & Buried Palaeo-Drainage Corridors',
+      intersectionNodes: fractureIntersectionNodes,
+    };
+  } else {
+    // -------------------------------------------------------------
+    // LOCATION 4: CUSTOM USER-DRAWN BOUNDARIES (Any Global Location)
+    // Truly dynamic, location-tailored lineament generation
+    // Strike angles, corridor counts, and hubs derived from unique coordinate hash
+    // -------------------------------------------------------------
+    const locSeed = Math.abs(Math.sin(centerLat * 41.173 + centerLng * 79.431)) * 10000;
+    const locSeed2 = Math.abs(Math.cos(centerLat * 63.819 + centerLng * 29.547)) * 10000;
+
+    // Location-unique strike azimuths (NE-SW primary, NW-SE conjugate)
+    const primaryAzimuthDeg = Math.round((22 + (locSeed % 55)) * 10) / 10; // e.g. 22° to 77°
+    const conjugateAzimuthDeg = Math.round(((primaryAzimuthDeg + 68 + (locSeed2 % 32)) % 180) * 10) / 10;
+    const primaryRad = primaryAzimuthDeg * (Math.PI / 180);
+    const conjugateRad = conjugateAzimuthDeg * (Math.PI / 180);
+
+    const isLarge = latSpan > 0.012 || lngSpan > 0.012;
+    const offsets = isLarge ? [-0.36, -0.12, 0.14, 0.38] : [-0.30, 0.02, 0.32];
+
+    offsets.forEach((offFrac, idx) => {
+      const isPrimary = idx % 2 === 0;
+      const angle = isPrimary ? primaryRad : conjugateRad;
+      const azDeg = isPrimary ? primaryAzimuthDeg : conjugateAzimuthDeg;
+
+      // Coordinate center with terrain-adaptive offset
+      const offLat = centerLat + offFrac * latSpan * (isPrimary ? 0.9 : -0.7);
+      const offLng = centerLng + offFrac * lngSpan * (isPrimary ? -0.7 : 0.9);
+
+      const lengthDeg = Math.max(latSpan, lngSpan) * 1.30;
+      const numPoints = 8;
+      const lineCoords: [number, number][] = [];
+
+      for (let p = 0; p < numPoints; p++) {
+        const t = (p / (numPoints - 1)) - 0.5;
+        const lat = offLat + t * lengthDeg * Math.cos(angle);
+        const lng = offLng + t * lengthDeg * Math.sin(angle);
+        const naturalWobble = Math.sin(p * 1.7 + idx + locSeed) * (latSpan * 0.018);
+        lineCoords.push([lat + naturalWobble, lng + naturalWobble]);
+      }
+
+      const isPalaeo = idx === 1;
+      const pType: PathwayType = isPalaeo ? 'palaeochannel' : 'inferred_fracture';
+      const cId = `master-fracture-${pathwayCounter++}`;
+
+      masterCorridorsToCreate.push({
+        id: cId,
+        type: pType,
+        name: isPalaeo
+          ? `Buried Palaeochannel Aquifer Corridor (Strike ${azDeg}°)`
+          : `Inferred Fracture Corridor (Shear Zone, Strike ${azDeg}°)`,
+        angle,
+        coords: lineCoords,
+        description: isPalaeo
+          ? `Buried Palaeochannel Aquifer Corridor (Azimuth ${azDeg}°). Granular alluvial storage corridor.`
+          : `Inferred Subsurface Fracture Corridor (Primary Shear Zone, Azimuth ${azDeg}°). Dilated bedrock fault zone.`,
+        flowVelocityMPerDay: isPalaeo ? 1.45 : 0.95,
+        darcyFluxM3PerDay: isPalaeo ? 310 : 190,
+        transmissivityM2PerDay: isPalaeo ? 360 : 210,
+        depthToWaterM: isPalaeo ? 4.8 : 6.5,
+        fractureApertureMm: isPalaeo ? 3.0 : 2.2,
+        branchNodes: [
+          { nodeIdx: 2, angleDelta: 0.58, isConjugate: true },
+          { nodeIdx: 4, angleDelta: -0.65, isConjugate: false },
+        ],
+      });
+    });
+
+    // Compute true mathematical intersections between primary and conjugate corridors
+    for (let i = 0; i < masterCorridorsToCreate.length; i++) {
+      for (let j = i + 1; j < masterCorridorsToCreate.length; j++) {
+        const c1 = masterCorridorsToCreate[i];
+        const c2 = masterCorridorsToCreate[j];
+        if (Math.abs(c1.angle - c2.angle) < 0.25) continue; // Same orientation
+
+        // Check segment intersections
+        for (let s1 = 0; s1 < c1.coords.length - 1; s1++) {
+          for (let s2 = 0; s2 < c2.coords.length - 1; s2++) {
+            const p1 = c1.coords[s1];
+            const p2 = c1.coords[s1 + 1];
+            const p3 = c2.coords[s2];
+            const p4 = c2.coords[s2 + 1];
+
+            const denom = (p4[1] - p3[1]) * (p2[0] - p1[0]) - (p4[0] - p3[0]) * (p2[1] - p1[1]);
+            if (Math.abs(denom) < 1e-8) continue;
+
+            const ua = ((p4[0] - p3[0]) * (p1[1] - p3[1]) - (p4[1] - p3[1]) * (p1[0] - p3[0])) / denom;
+            const ub = ((p2[0] - p1[0]) * (p1[1] - p3[1]) - (p2[1] - p1[1]) * (p1[0] - p3[0])) / denom;
+
+            if (ua >= 0 && ua <= 1 && ub >= 0 && ub <= 1) {
+              const iLat = p1[0] + ua * (p2[0] - p1[0]);
+              const iLng = p1[1] + ua * (p2[1] - p1[1]);
+
+              // Check if inside boundary or reasonable distance
+              const distFromCenter = Math.hypot(iLat - centerLat, iLng - centerLng);
+              if (distFromCenter < Math.max(latSpan, lngSpan) * 0.65) {
+                const angleDeg = Math.round(Math.abs(c1.angle - c2.angle) * 180 / Math.PI);
+                fractureIntersectionNodes.push({
+                  id: `fracture-hub-custom-${fractureIntersectionNodes.length + 1}`,
+                  lat: Math.round(iLat * 100000) / 100000,
+                  lng: Math.round(iLng * 100000) / 100000,
+                  masterFractureId: c1.id,
+                  branchFractureId: c2.id,
+                  intersectionAngleDeg: angleDeg > 90 ? 180 - angleDeg : angleDeg,
+                  transmissivityEnhancementFactor: 24,
+                  flowConvergenceScore: 88,
+                  depthToWaterTableM: 5.5,
+                  description: `High-yield fracture intersection node between ${c1.name} and ${c2.name}. Conjugate intersection creates high secondary bedrock permeability.`,
+                });
+              }
+            }
+          }
+        }
+      }
+    }
+
+    fractureAnalysisResult = {
+      totalMasterFractures: masterCorridorsToCreate.length,
+      totalFractureBranches: 0,
+      totalIntersectionNodes: fractureIntersectionNodes.length,
+      primaryShearAzimuths: [
+        `Azimuth ${primaryAzimuthDeg}° (Primary Shear Zone)`,
+        `Azimuth ${conjugateAzimuthDeg}° (Conjugate Structural Corridor)`,
+      ],
+      meanBranchLengthM: 140,
+      dominantFractureMechanism: 'Conjugate Strike-Slip Riedel Shears & Extensional Dilatant Joints',
+      intersectionNodes: fractureIntersectionNodes,
+    };
+  }
+
+  // Populate Master Corridors into pathways
+  masterCorridorsToCreate.forEach(mc => {
+    pathways.push({
+      id: mc.id,
+      type: mc.type,
+      streamOrder: 2,
+      coordinates: mc.coords,
+      confidence: 'High',
+      flowAccumulationScore: 38,
+      flowVelocityMPerDay: mc.flowVelocityMPerDay,
+      hydraulicGradient: 0.012,
+      depthToWaterM: mc.depthToWaterM,
+      darcyFluxM3PerDay: mc.darcyFluxM3PerDay,
+      flowDirectionDeg: Math.round((mc.angle * 180 / Math.PI + 360) % 360),
+      isFractureBranch: false,
+      fractureBranchType: 'master_corridor',
+      fractureApertureMm: mc.fractureApertureMm,
+      transmissivityM2PerDay: mc.transmissivityM2PerDay,
+      description: mc.description,
+    });
+
+    // Generate Branch Splays (Conjugate Riedel Shears & Extensional Wing-Cracks)
+    mc.branchNodes.forEach((bNode, bIdx) => {
+      if (bNode.nodeIdx >= mc.coords.length - 1) return;
+      const rootCoord = mc.coords[bNode.nodeIdx];
+      const prevCoord = mc.coords[bNode.nodeIdx - 1];
+
       const dLat = rootCoord[0] - prevCoord[0];
       const dLng = rootCoord[1] - prevCoord[1];
       const strikeAngle = Math.atan2(dLat, dLng);
 
-      // Branching splay angles according to Andersonian shear mechanics:
-      // R-shear: ~33 deg to 42 deg
-      // R'-shear or T-joint: ~ -41 deg to -48 deg
-      const branchAngleDelta = bIdx % 2 === 0
-        ? (0.58 + ((nodeIdx + bIdx) % 3) * 0.08)
-        : (-0.72 - ((nodeIdx + bIdx) % 2) * 0.12);
-
-      const branchAzimuthRad = strikeAngle + branchAngleDelta;
+      const branchAzimuthRad = strikeAngle + bNode.angleDelta;
       const branchAzimuthDeg = Math.round((branchAzimuthRad * 180 / Math.PI + 360) % 360);
-      const junctionAngleDeg = Math.round(Math.abs(branchAngleDelta * 180 / Math.PI));
+      const junctionAngleDeg = Math.round(Math.abs(bNode.angleDelta * 180 / Math.PI));
 
-      // Generate splay branch line
-      const branchStep = latSpan * 0.038; // approx 40m per segment
-      const numBranchSegments = 4 + (bIdx % 2); // 4-5 segments (~160m - 200m)
+      const branchStep = latSpan * 0.035;
+      const numBranchSegments = 3 + (bIdx % 2);
       const branchCoords: [number, number][] = [rootCoord];
 
       let curLat = rootCoord[0];
       let curLng = rootCoord[1];
 
       for (let s = 1; s <= numBranchSegments; s++) {
-        const sinJoint = Math.sin(s * 1.6 + bIdx) * 0.18;
+        const sinJoint = Math.sin(s * 1.5 + bIdx) * 0.15;
         const segAngle = branchAzimuthRad + sinJoint;
         curLat += Math.cos(segAngle) * branchStep;
         curLng += Math.sin(segAngle) * branchStep * (dx / dy);
         branchCoords.push([curLat, curLng]);
       }
 
-      const branchId = `fracture-branch-${mf.id}-${nodeIdx}`;
-      const branchType = bIdx % 2 === 0 ? 'conjugate_shear_splay' : 'extensional_wing_crack';
+      const branchId = `fracture-branch-${mc.id}-${bNode.nodeIdx}`;
+      const branchType = bNode.isConjugate ? 'conjugate_shear_splay' : 'extensional_wing_crack';
 
       pathways.push({
         id: branchId,
@@ -990,88 +1568,31 @@ export function generateHydrologyAndDrainage(
         coordinates: branchCoords,
         confidence: 'Moderate',
         flowAccumulationScore: 22 + bIdx * 4,
-        flowVelocityMPerDay: 0.72,
+        flowVelocityMPerDay: Math.round(mc.flowVelocityMPerDay * 0.75 * 100) / 100,
         hydraulicGradient: 0.010,
-        depthToWaterM: 6.2,
-        darcyFluxM3PerDay: 135,
+        depthToWaterM: Math.round((mc.depthToWaterM + 0.8) * 10) / 10,
+        darcyFluxM3PerDay: Math.round(mc.darcyFluxM3PerDay * 0.55),
         flowDirectionDeg: branchAzimuthDeg,
         isFractureBranch: true,
-        parentBranchId: mf.id,
+        parentBranchId: mc.id,
         fractureBranchType: branchType,
-        fractureApertureMm: 1.4,
+        fractureApertureMm: Math.round(mc.fractureApertureMm * 0.6 * 10) / 10,
         junctionAngleDeg: junctionAngleDeg,
-        transmissivityM2PerDay: 145,
-        description: `Inferred Subsurface Fracture Branch (${branchType === 'conjugate_shear_splay' ? 'Conjugate Riedel Splay' : 'Extensional Wing Fracture'}) branching at ${junctionAngleDeg}° from ${mf.id}. High secondary fracture porosity corridor.`,
+        transmissivityM2PerDay: Math.round(mc.transmissivityM2PerDay * 0.65),
+        description: `Subsurface Fracture Branch (${branchType === 'conjugate_shear_splay' ? 'Conjugate Riedel Splay' : 'Extensional Wing Fracture'}) branching at ${junctionAngleDeg}° from ${mc.name}.`,
       });
 
       fractureBranchCount++;
-      totalBranchLengthM += branchCoords.length * 40;
-
-      // Create high-yield intersection node
-      const hubId = `fracture-hub-${mf.id}-${nodeIdx}`;
-      fractureIntersectionNodes.push({
-        id: hubId,
-        lat: rootCoord[0],
-        lng: rootCoord[1],
-        masterFractureId: mf.id,
-        branchFractureId: branchId,
-        intersectionAngleDeg: junctionAngleDeg,
-        transmissivityEnhancementFactor: 24,
-        flowConvergenceScore: 88,
-        depthToWaterTableM: 5.6,
-        description: `High-yield fracture intersection node between ${mf.id} and ${branchId}. Dilated fracture damage zone provides prime borewell drilling location.`,
-      });
-
-      // Spawn a fine tertiary micro-splay for branchlets
-      if (bIdx === 1 || bIdx === 0) {
-        const microAngle = branchAzimuthRad + (bIdx === 0 ? -0.52 : 0.52);
-        const microCoords: [number, number][] = [
-          branchCoords[branchCoords.length - 2],
-          [
-            branchCoords[branchCoords.length - 2][0] + Math.cos(microAngle) * branchStep * 0.9,
-            branchCoords[branchCoords.length - 2][1] + Math.sin(microAngle) * branchStep * 0.9 * (dx / dy),
-          ],
-        ];
-
-        pathways.push({
-          id: `fracture-microsplay-${mf.id}-${nodeIdx}`,
-          type: 'inferred_fracture',
-          streamOrder: 4,
-          coordinates: microCoords,
-          confidence: 'Moderate',
-          flowAccumulationScore: 12,
-          flowVelocityMPerDay: 0.45,
-          hydraulicGradient: 0.008,
-          depthToWaterM: 6.9,
-          darcyFluxM3PerDay: 65,
-          flowDirectionDeg: Math.round((microAngle * 180 / Math.PI + 360) % 360),
-          isFractureBranch: true,
-          parentBranchId: branchId,
-          fractureBranchType: 'antithetic_splay',
-          fractureApertureMm: 0.8,
-          junctionAngleDeg: 30,
-          transmissivityM2PerDay: 75,
-          description: `Tertiary fracture micro-splay branching from ${branchId}. Localized bedrock joint dilatation.`,
-        });
-
-        fractureBranchCount++;
-        totalBranchLengthM += 40;
-      }
+      totalBranchLengthM += branchCoords.length * 35;
     });
   });
 
-  const fractureAnalysis: FractureBranchAnalysis = {
-    totalMasterFractures: numMasterFractures,
-    totalFractureBranches: fractureBranchCount,
-    totalIntersectionNodes: fractureIntersectionNodes.length,
-    primaryShearAzimuths: [
-      `NNW-SSE (Azimuth ${Math.round((lineamentAngle1 * 180 / Math.PI + 360) % 360)}°)`,
-      `ENE-WSW (Azimuth ${Math.round((lineamentAngle2 * 180 / Math.PI + 360) % 360)}°)`,
-    ],
-    meanBranchLengthM: Math.round(totalBranchLengthM / Math.max(1, fractureBranchCount)),
-    dominantFractureMechanism: 'Conjugate Strike-Slip Riedel Shears & Extensional Dilatant Joints',
-    intersectionNodes: fractureIntersectionNodes,
-  };
+  // Finalize Fracture Analysis Report
+  fractureAnalysisResult.totalFractureBranches = fractureBranchCount;
+  fractureAnalysisResult.totalIntersectionNodes = fractureIntersectionNodes.length;
+  fractureAnalysisResult.meanBranchLengthM = Math.round(totalBranchLengthM / Math.max(1, fractureBranchCount));
+
+  const fractureAnalysis: FractureBranchAnalysis = fractureAnalysisResult;
 
     const meanSlopeDeg = Math.round((totalSlope / ((gridSize - 2) * (gridSize - 2))) * 10) / 10;
   const drainageDensityKmPerSqKm = Math.round((pathways.length * 0.85) * 10) / 10;

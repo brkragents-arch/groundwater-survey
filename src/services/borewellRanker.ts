@@ -164,6 +164,17 @@ export function rankTop3BorewellPoints(
       else if (distLineament <= 120) lineamentScore = 74;
       else if (distLineament <= 200) lineamentScore = 58;
 
+      // Fracture Intersection Hubs boost (+24x to +32x secondary transmissivity enhancement)
+      if (hydrology.fractureIntersectionNodes && hydrology.fractureIntersectionNodes.length > 0) {
+        let minDistHub = Infinity;
+        for (const hub of hydrology.fractureIntersectionNodes) {
+          const d = haversineDistanceM(pt, [hub.lat, hub.lng]);
+          if (d < minDistHub) minDistHub = d;
+        }
+        if (minDistHub <= 40) lineamentScore = Math.min(99, lineamentScore + 8);
+        else if (minDistHub <= 75) lineamentScore = Math.min(96, lineamentScore + 4);
+      }
+
       // Score Drainage & Flow Convergence: valley bottoms, drainage lines & active subsurface groundwater flow conduits
       let drainageScore = 45;
       if (distDrainage <= 20 || distSubsurface <= 25) drainageScore = 95;
