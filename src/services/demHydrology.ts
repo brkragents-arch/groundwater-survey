@@ -102,9 +102,11 @@ export function generateHydrologyAndDrainage(
   const seed = Math.abs(Math.sin(centerLat * 12.9898 + centerLng * 78.233)) * 43758.5453;
 
   // Hydrographic & Geomorphological Setting Calibration
+  const distToSrkrec = Math.hypot(centerLat - 16.54305, centerLng - 81.49641);
+  const distToRkResidency = Math.hypot(centerLat - 16.53739, centerLng - 81.50194);
+  const isSrkrec = distToSrkrec < 0.0035 && distToSrkrec < distToRkResidency;
+  const isRkResidency = distToRkResidency < 0.0035 && distToRkResidency < distToSrkrec;
   const isPut = Math.abs(centerLat - 17.12450) < 0.015 && Math.abs(centerLng - 81.09339) < 0.015;
-  const isSrkrec = Math.abs(centerLat - 16.54305) < 0.008 && Math.abs(centerLng - 81.49641) < 0.008;
-  const isRkResidency = Math.abs(centerLat - 16.53739) < 0.008 && Math.abs(centerLng - 81.50194) < 0.008;
   const isDeltaBhimavaram = (centerLat >= 16.48 && centerLat <= 16.60 && centerLng >= 81.44 && centerLng <= 81.55);
   const isAnantapur = Math.abs(centerLat - 14.6819) < 0.02 && Math.abs(centerLng - 77.6006) < 0.02;
   const isKolar = Math.abs(centerLat - 13.1367) < 0.02 && Math.abs(centerLng - 78.1348) < 0.02;
