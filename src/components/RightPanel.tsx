@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   BorewellCandidate,
   SurveyBoundary,
@@ -50,20 +50,55 @@ export const RightPanel: React.FC<RightPanelProps> = ({
   onReanalyseSubsurfaceFlows,
 }) => {
   const [expandedId, setExpandedId] = useState<string | null>(candidates[0]?.id || 'BW-01');
+  const [topFramePercent, setTopFramePercent] = useState<number>(34);
+  const [isTopCollapsed, setIsTopCollapsed] = useState<boolean>(false);
+  const [isDraggingDivider, setIsDraggingDivider] = useState<boolean>(false);
+  const splitContainerRef = useRef<HTMLDivElement>(null);
 
   const toggleExpand = (id: string) => {
     setExpandedId(prev => (prev === id ? null : id));
     onSelectCandidate(id);
   };
 
+  useEffect(() => {
+    if (!isDraggingDivider) return;
+
+    const handleMove = (clientY: number) => {
+      if (!splitContainerRef.current) return;
+      const rect = splitContainerRef.current.getBoundingClientRect();
+      if (rect.height <= 0) return;
+      const rawPct = ((clientY - rect.top) / rect.height) * 100;
+      const clampedPct = Math.min(62, Math.max(15, rawPct));
+      setTopFramePercent(Math.round(clampedPct * 10) / 10);
+    };
+
+    const onMouseMove = (e: MouseEvent) => handleMove(e.clientY);
+    const onTouchMove = (e: TouchEvent) => {
+      if (e.touches.length > 0) handleMove(e.touches[0].clientY);
+    };
+    const onEnd = () => setIsDraggingDivider(false);
+
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onEnd);
+    window.addEventListener('touchmove', onTouchMove);
+    window.addEventListener('touchend', onEnd);
+
+    return () => {
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('mouseup', onEnd);
+      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', onEnd);
+    };
+  }, [isDraggingDivider]);
+
   return (
-    <div className="w-80 md:w-96 h-full flex flex-col bg-slate-900 border-l border-slate-800 text-slate-200 select-none overflow-hidden shadow-2xl z-20">
-      {/* Header with Quick Action Switchers */}
-      <div className="p-4 border-b border-slate-800 bg-slate-950/80">
+    <div className="w-80 md:w-96 h-full min-h-0 flex flex-col bg-slate-900 border-l border-slate-800 text-slate-200 select-none overflow-hidden shadow-2xl z-20">
+      {/* Compact Sticky Header with Quick Action Switchers */}
+      <div className="px-3.5 py-2.5 border-b border-slate-800 bg-slate-950/90 shrink-0">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Award className="w-4 h-4 text-amber-400" />
-            <h2 className="font-bold text-sm tracking-wide text-white">
+            <h2 className="font-bold text-xs tracking-wide text-white">
               RECOMMENDED BOREWELLS
             </h2>
           </div>
@@ -73,10 +108,10 @@ export const RightPanel: React.FC<RightPanelProps> = ({
         </div>
 
         {/* Action Tool Buttons */}
-        <div className="grid grid-cols-3 gap-1.5 mt-3">
+        <div className="grid grid-cols-3 gap-1.5 mt-2">
           <button
             onClick={onOpenComparisonModal}
-            className="py-1.5 px-2 bg-slate-900 hover:bg-slate-800 text-slate-300 rounded border border-slate-700 text-[11px] font-medium flex items-center justify-center gap-1 transition"
+            className="py-1 px-2 bg-slate-900 hover:bg-slate-800 text-slate-300 rounded border border-slate-700 text-[11px] font-medium flex items-center justify-center gap-1 transition"
             title="Open 3-way comparative matrix"
           >
             <FileSpreadsheet className="w-3 h-3 text-cyan-400" />
@@ -85,7 +120,7 @@ export const RightPanel: React.FC<RightPanelProps> = ({
 
           <button
             onClick={onOpenHistoricalModal}
-            className="py-1.5 px-2 bg-slate-900 hover:bg-slate-800 text-slate-300 rounded border border-slate-700 text-[11px] font-medium flex items-center justify-center gap-1 transition"
+            className="py-1 px-2 bg-slate-900 hover:bg-slate-800 text-slate-300 rounded border border-slate-700 text-[11px] font-medium flex items-center justify-center gap-1 transition"
             title="Historical borewell calibration & pumping tests"
           >
             <History className="w-3 h-3 text-amber-400" />
@@ -94,131 +129,196 @@ export const RightPanel: React.FC<RightPanelProps> = ({
 
           <button
             onClick={onOpenReportModal}
-            className="py-1.5 px-2 bg-cyan-950 hover:bg-cyan-900 text-cyan-300 rounded border border-cyan-800 text-[11px] font-medium flex items-center justify-center gap-1 transition"
+            className="py-1 px-2 bg-cyan-950 hover:bg-cyan-900 text-cyan-300 rounded border border-cyan-800 text-[11px] font-medium flex items-center justify-center gap-1 transition"
             title="Download full hydrogeological survey report"
           >
             <ExternalLink className="w-3 h-3 text-cyan-300" />
             <span>Report</span>
           </button>
         </div>
-
-        {/* Subsurface Groundwater Flow Status Banner */}
-        <div className="mt-3 p-2.5 bg-slate-950/90 rounded-xl border border-cyan-500/40 text-[11px] space-y-1.5 shadow-md">
-          <div className="flex items-center justify-between">
-            <span className="font-bold text-cyan-300 flex items-center gap-1.5 text-xs">
-              <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
-              Subsurface Darcy Flows
-            </span>
-            <button
-              onClick={onReanalyseSubsurfaceFlows}
-              className="px-2 py-0.5 rounded bg-cyan-950 hover:bg-cyan-900 text-cyan-300 border border-cyan-800 text-[10px] font-semibold flex items-center gap-1 transition"
-              title="Recalculate 3D Darcy subsurface groundwater streamlines and hydraulic potential"
-            >
-              <RefreshCw className="w-2.5 h-2.5" />
-              <span>Re-analyse</span>
-            </button>
-          </div>
-          <div className="grid grid-cols-2 gap-1.5 text-[10.5px] text-slate-300 pt-1 border-t border-slate-900">
-            <div>
-              <span className="text-slate-400">Water Table Depth:</span>{' '}
-              <span className="font-mono text-amber-300 font-bold">~{hydrologyResult.meanWaterTableDepthM}m bgl</span>
-            </div>
-            <div>
-              <span className="text-slate-400">Hydraulic Grad:</span>{' '}
-              <span className="font-mono text-cyan-300 font-bold">{hydrologyResult.meanHydraulicGradient} m/m</span>
-            </div>
-            <div>
-              <span className="text-slate-400">Flow Azimuth:</span>{' '}
-              <span className="font-mono text-slate-200 font-semibold">{hydrologyResult.regionalFlowDirectionDeg}°</span>
-            </div>
-            <div>
-              <span className="text-slate-400">Conduits Mapped:</span>{' '}
-              <span className="font-mono text-emerald-400 font-bold">{hydrologyResult.subsurfacePathwaysCount} active</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Inferred Subsurface Fracture Branch Analysis Card */}
-        <div className="mt-2.5 p-2.5 bg-slate-950/90 rounded-xl border border-cyan-500/50 text-[11px] space-y-1.5 shadow-md">
-          <div className="flex items-center justify-between">
-            <span className="font-bold text-cyan-300 flex items-center gap-1.5 text-xs">
-              <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
-              Inferred Subsurface Fractures
-            </span>
-            <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-800 font-bold">
-              {hydrologyResult.fractureAnalysis?.totalFractureBranches || 15} Branches
-            </span>
-          </div>
-
-          <div className="grid grid-cols-2 gap-1.5 text-[10.5px] text-slate-300 pt-1 border-t border-slate-900">
-            <div>
-              <span className="text-slate-400">Master Fractures:</span>{' '}
-              <span className="font-mono text-cyan-300 font-bold">
-                {hydrologyResult.fractureAnalysis?.totalMasterFractures || 5} Corridors
-              </span>
-            </div>
-            <div>
-              <span className="text-slate-400">Fracture Branches:</span>{' '}
-              <span className="font-mono text-cyan-200 font-bold">
-                {hydrologyResult.fractureAnalysis?.totalFractureBranches || 15} Splays
-              </span>
-            </div>
-            <div>
-              <span className="text-slate-400">Intersection Hubs:</span>{' '}
-              <span className="font-mono text-emerald-400 font-bold">
-                {hydrologyResult.fractureIntersectionNodes?.length || 0} Prime Nodes
-              </span>
-            </div>
-            <div>
-              <span className="text-slate-400">Permeability Gain:</span>{' '}
-              <span className="font-mono text-amber-300 font-bold">+24x Secondary</span>
-            </div>
-          </div>
-          <div className="pt-1 border-t border-slate-900/80 text-[10px] text-slate-400 flex items-center justify-between">
-            <span>Conjugate Trends:</span>
-            <span className="text-cyan-300 font-mono font-medium">NNW-SSE & ENE-WSW</span>
-          </div>
-        </div>
-
-        {/* Surface Drainage Watershed Network Card */}
-        <div className="mt-2 p-2 bg-slate-950/90 rounded-xl border border-sky-500/40 text-[11px] space-y-1 shadow-md">
-          <div className="flex items-center justify-between">
-            <span className="font-bold text-sky-300 flex items-center gap-1.5 text-xs">
-              <span className="w-2 h-2 rounded-full bg-sky-400"></span>
-              Surface Drainage Network
-            </span>
-            <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-blue-950 text-sky-300 border border-blue-800 font-bold">
-              {hydrologyResult.drainageAnalysis?.totalDrainageChannels || 20} Channels
-            </span>
-          </div>
-
-          <div className="grid grid-cols-2 gap-1 text-[10.5px] text-slate-300 pt-1 border-t border-slate-900">
-            <div>
-              <span className="text-slate-400">Master Thalweg:</span>{' '}
-              <span className="font-mono text-sky-300 font-bold">
-                {hydrologyResult.drainageAnalysis?.masterThalwegLengthM || 680} m
-              </span>
-            </div>
-            <div>
-              <span className="text-slate-400">Stream Orders:</span>{' '}
-              <span className="font-mono text-cyan-200 font-bold">4 Strahler Tiers</span>
-            </div>
-            <div>
-              <span className="text-slate-400">Drainage Density:</span>{' '}
-              <span className="font-mono text-emerald-400 font-bold">
-                {hydrologyResult.drainageDensityKmPerSqKm} km/km²
-              </span>
-            </div>
-            <div>
-              <span className="text-slate-400">Flow Regime:</span>{' '}
-              <span className="font-mono text-amber-300 font-bold">Dendritic D8</span>
-            </div>
-          </div>
-        </div>
       </div>
 
-      {/* Candidate Cards List */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-3.5 text-xs">
+      {/* Resizable Split Container: Top Hydrogeology Summary Frame + Bottom Top 3 Borewells Frame */}
+      <div ref={splitContainerRef} className="flex-1 flex flex-col min-h-0 overflow-hidden">
+        {/* TOP FRAME: Hydrogeological Network Summary (Scrollable & Collapsible) */}
+        <div
+          style={isTopCollapsed ? undefined : { height: `${topFramePercent}%` }}
+          className={`flex flex-col min-h-0 bg-slate-950/75 ${isTopCollapsed ? 'shrink-0 border-b border-slate-800' : 'shrink-0'}`}
+        >
+          {/* Top Frame Bar */}
+          <button
+            type="button"
+            onClick={() => setIsTopCollapsed(prev => !prev)}
+            className="px-3.5 py-1.5 flex items-center justify-between bg-slate-950/95 border-b border-slate-800/80 text-[10px] font-bold uppercase tracking-wider text-cyan-400 hover:bg-slate-900/90 transition shrink-0"
+            title={isTopCollapsed ? 'Expand Hydrogeology Summary frame' : 'Collapse Hydrogeology Summary frame'}
+          >
+            <span className="flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
+              <span>Hydrogeology & Drainage Summary</span>
+            </span>
+            <span className="flex items-center gap-1 text-slate-400 font-normal normal-case">
+              <span>{isTopCollapsed ? 'Show' : 'Hide'}</span>
+              {isTopCollapsed ? (
+                <ChevronDown className="w-3.5 h-3.5 text-cyan-400" />
+              ) : (
+                <ChevronUp className="w-3.5 h-3.5 text-slate-400" />
+              )}
+            </span>
+          </button>
+
+          {!isTopCollapsed && (
+            <div className="flex-1 overflow-y-auto px-3 py-2 space-y-2 min-h-0">
+              {/* Subsurface Groundwater Flow Status Banner */}
+              <div className="p-2 bg-slate-950/90 rounded-xl border border-cyan-500/40 text-[11px] space-y-1 shadow-md">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-cyan-300 flex items-center gap-1.5 text-[11px]">
+                    <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+                    Subsurface Darcy Flows
+                  </span>
+                  <button
+                    onClick={onReanalyseSubsurfaceFlows}
+                    className="px-2 py-0.5 rounded bg-cyan-950 hover:bg-cyan-900 text-cyan-300 border border-cyan-800 text-[10px] font-semibold flex items-center gap-1 transition"
+                    title="Recalculate 3D Darcy subsurface groundwater streamlines and hydraulic potential"
+                  >
+                    <RefreshCw className="w-2.5 h-2.5" />
+                    <span>Re-analyse</span>
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 gap-1 text-[10px] text-slate-300 pt-1 border-t border-slate-900">
+                  <div>
+                    <span className="text-slate-400">Water Table Depth:</span>{' '}
+                    <span className="font-mono text-amber-300 font-bold">~{hydrologyResult.meanWaterTableDepthM}m bgl</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-400">Hydraulic Grad:</span>{' '}
+                    <span className="font-mono text-cyan-300 font-bold">{hydrologyResult.meanHydraulicGradient} m/m</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-400">Flow Azimuth:</span>{' '}
+                    <span className="font-mono text-slate-200 font-semibold">{hydrologyResult.regionalFlowDirectionDeg}°</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-400">Conduits Mapped:</span>{' '}
+                    <span className="font-mono text-emerald-400 font-bold">{hydrologyResult.subsurfacePathwaysCount} active</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Inferred Subsurface Fracture Branch Analysis Card */}
+              <div className="p-2 bg-slate-950/90 rounded-xl border border-cyan-500/50 text-[11px] space-y-1 shadow-md">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-cyan-300 flex items-center gap-1.5 text-[11px]">
+                    <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+                    Inferred Subsurface Fractures
+                  </span>
+                  <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-800 font-bold">
+                    {hydrologyResult.fractureAnalysis?.totalFractureBranches || 15} Branches
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-1 text-[10px] text-slate-300 pt-1 border-t border-slate-900">
+                  <div>
+                    <span className="text-slate-400">Master Fractures:</span>{' '}
+                    <span className="font-mono text-cyan-300 font-bold">
+                      {hydrologyResult.fractureAnalysis?.totalMasterFractures || 5} Corridors
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-slate-400">Fracture Branches:</span>{' '}
+                    <span className="font-mono text-cyan-200 font-bold">
+                      {hydrologyResult.fractureAnalysis?.totalFractureBranches || 15} Splays
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-slate-400">Intersection Hubs:</span>{' '}
+                    <span className="font-mono text-emerald-400 font-bold">
+                      {hydrologyResult.fractureIntersectionNodes?.length || 0} Prime Nodes
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-slate-400">Permeability Gain:</span>{' '}
+                    <span className="font-mono text-amber-300 font-bold">+24x Secondary</span>
+                  </div>
+                </div>
+                <div className="pt-1 border-t border-slate-900/80 text-[10px] text-slate-400 flex items-center justify-between">
+                  <span>Conjugate Trends:</span>
+                  <span className="text-cyan-300 font-mono font-medium">NNW-SSE & ENE-WSW</span>
+                </div>
+              </div>
+
+              {/* Surface Drainage Watershed Network Card */}
+              <div className="p-2 bg-slate-950/90 rounded-xl border border-sky-500/40 text-[11px] space-y-1 shadow-md">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-sky-300 flex items-center gap-1.5 text-[11px]">
+                    <span className="w-2 h-2 rounded-full bg-sky-400"></span>
+                    Surface Drainage Network
+                  </span>
+                  <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-blue-950 text-sky-300 border border-blue-800 font-bold">
+                    {hydrologyResult.drainageAnalysis?.totalDrainageChannels || 20} Channels
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-1 text-[10px] text-slate-300 pt-1 border-t border-slate-900">
+                  <div>
+                    <span className="text-slate-400">Master Thalweg:</span>{' '}
+                    <span className="font-mono text-sky-300 font-bold">
+                      {hydrologyResult.drainageAnalysis?.masterThalwegLengthM || 680} m
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-slate-400">Stream Orders:</span>{' '}
+                    <span className="font-mono text-cyan-200 font-bold">4 Strahler Tiers</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-400">Drainage Density:</span>{' '}
+                    <span className="font-mono text-emerald-400 font-bold">
+                      {hydrologyResult.drainageDensityKmPerSqKm} km/km²
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-slate-400">Flow Regime:</span>{' '}
+                    <span className="font-mono text-amber-300 font-bold">Dendritic D8</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Interactive Drag Handle between Top and Bottom Frames */}
+        {!isTopCollapsed && (
+          <div
+            onMouseDown={() => setIsDraggingDivider(true)}
+            onTouchStart={() => setIsDraggingDivider(true)}
+            className={`h-2.5 shrink-0 cursor-row-resize flex items-center justify-center border-y transition-colors group ${
+              isDraggingDivider
+                ? 'bg-cyan-950 border-cyan-400'
+                : 'bg-slate-950 hover:bg-cyan-950/60 border-slate-800 hover:border-cyan-500/50'
+            }`}
+            title="Drag up or down to resize top and bottom frames"
+          >
+            <div
+              className={`w-10 h-1 rounded-full transition-colors ${
+                isDraggingDivider ? 'bg-cyan-400' : 'bg-slate-700 group-hover:bg-cyan-400'
+              }`}
+            />
+          </div>
+        )}
+
+        {/* BOTTOM FRAME: Top 3 Candidate Borewells Details */}
+        <div className="flex-1 min-h-0 flex flex-col bg-slate-900 overflow-hidden">
+          <div className="px-3.5 py-1.5 border-b border-slate-800/80 bg-slate-900/95 flex items-center justify-between shrink-0">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+              <span>Top 3 Borewell Details</span>
+            </span>
+            <span className="text-[10px] text-slate-500 font-mono">
+              {candidates.length} Ranked Sites
+            </span>
+          </div>
+
+          {/* Candidate Cards List */}
+          <div className="flex-1 overflow-y-auto p-3 space-y-3 text-xs min-h-0">
         {candidates.map(cand => {
           const isSelected = selectedCandidateId === cand.id;
           const isExpanded = expandedId === cand.id;
@@ -432,6 +532,8 @@ export const RightPanel: React.FC<RightPanelProps> = ({
           <p className="leading-relaxed">
             Satellite imagery does not penetrate beneath the Earth's surface or guarantee water presence. All drilling depths and yields are preliminary model estimates subject to on-site geophysical sounding and local groundwater authority regulations.
           </p>
+        </div>
+          </div>
         </div>
       </div>
     </div>
