@@ -954,157 +954,173 @@ export const MapView: React.FC<MapViewProps> = ({
         )}
       </div>
 
-      {/* Map Legend (Bottom Right) */}
-      <div className="absolute bottom-6 right-4 z-10 bg-slate-900/95 backdrop-blur-md border border-slate-800 rounded-xl p-3 shadow-2xl text-xs space-y-2 max-w-xs transition-all duration-200">
-        <div className="flex items-center justify-between pb-1 border-b border-slate-800 text-slate-300 font-semibold text-[11px] gap-4">
-          <span
-            className="text-cyan-400 font-bold uppercase tracking-wider cursor-pointer select-none flex items-center gap-1.5"
-            onClick={() => setIsLegendMinimized(!isLegendMinimized)}
+      {/* Bottom Overlay Row: Lat/Lng Bar (Left) + GIS Map Legend (Right) — prevents overlap */}
+      <div className="absolute bottom-4 left-4 right-4 z-20 flex flex-wrap-reverse items-end justify-between gap-2.5 pointer-events-none">
+        {/* Floating Reference Style Banner Indicator & Cursor Coordinates (Bottom Left) */}
+        <div className="pointer-events-auto min-w-0 bg-slate-900/90 backdrop-blur-md border border-slate-800 rounded-xl px-3 py-2 shadow-2xl flex items-center gap-2.5 text-xs">
+          <div className="flex items-center gap-2 text-cyan-400 font-mono text-[11px] shrink-0">
+            <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping shrink-0"></span>
+            <span className="hidden 2xl:inline">WATERSHED DRAINAGE & FRACTURE NETWORKS ACTIVE</span>
+            <span className="2xl:hidden">NETWORKS ACTIVE</span>
+          </div>
+          {cursorCoords && (
+            <>
+              <div className="h-3 w-px bg-slate-700 shrink-0"></div>
+              <div className="text-[11px] font-mono text-slate-300 whitespace-nowrap">
+                LAT: <span className="text-white">{cursorCoords.lat}°</span> | LNG: <span className="text-white">{cursorCoords.lng}°</span>
+              </div>
+            </>
+          )}
+        </div>
+
+        {/* Map Legend (Bottom Right — always visible above & clear of Lat/Lng bar) */}
+        <div
+          className={`pointer-events-auto shrink-0 ml-auto bg-slate-900/95 backdrop-blur-md border border-slate-700/90 rounded-xl shadow-2xl text-xs transition-all duration-200 ${
+            isLegendMinimized ? 'px-3 py-2' : 'p-3 space-y-2 max-w-xs'
+          }`}
+        >
+          <div
+            className={`flex items-center justify-between text-slate-300 font-semibold text-[11px] gap-3 ${
+              isLegendMinimized ? '' : 'pb-1 border-b border-slate-800'
+            }`}
           >
-            GIS Map Legend
-          </span>
-          <div className="flex items-center gap-1.5">
-            <span className="text-[10px] text-slate-400">Symbology</span>
-            <button
+            <span
+              className="text-cyan-400 font-bold uppercase tracking-wider cursor-pointer select-none flex items-center gap-1.5 whitespace-nowrap"
               onClick={() => setIsLegendMinimized(!isLegendMinimized)}
-              className="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-cyan-300 transition"
-              title={isLegendMinimized ? "Maximize Legend" : "Minimize Legend"}
-              aria-label={isLegendMinimized ? "Maximize Legend" : "Minimize Legend"}
             >
-              {isLegendMinimized ? (
-                <Maximize2 className="w-3.5 h-3.5 text-cyan-400" />
-              ) : (
-                <Minimize2 className="w-3.5 h-3.5" />
+              GIS Map Legend
+            </span>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {!isLegendMinimized && (
+                <span className="text-[10px] text-slate-400">Symbology</span>
               )}
-            </button>
+              <button
+                onClick={() => setIsLegendMinimized(!isLegendMinimized)}
+                className="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-cyan-300 transition"
+                title={isLegendMinimized ? "Maximize Legend" : "Minimize Legend"}
+                aria-label={isLegendMinimized ? "Maximize Legend" : "Minimize Legend"}
+              >
+                {isLegendMinimized ? (
+                  <Maximize2 className="w-3.5 h-3.5 text-cyan-400" />
+                ) : (
+                  <Minimize2 className="w-3.5 h-3.5" />
+                )}
+              </button>
+            </div>
           </div>
+
+          {/* Expandable Legend Content Body */}
+          {!isLegendMinimized && (
+            <div className="space-y-1.5 text-[11px] text-slate-300 pt-1 max-h-[55vh] overflow-y-auto pr-0.5">
+              {/* Master Inferred Subsurface Fracture Corridors */}
+              <div className="flex items-center gap-2.5">
+                <div className="w-7 border-b-2 border-dashed border-cyan-400 shadow-[0_0_8px_#00f3ff] shrink-0"></div>
+                <div>
+                  <span className="text-cyan-300 font-semibold">Thick Dashed Cyan:</span>{' '}
+                  <span className="text-slate-200 font-medium">Master Inferred Subsurface Fractures</span>
+                  <p className="text-[10px] text-slate-400 leading-tight">Primary regional tectonic shear corridors & fault damage zones</p>
+                </div>
+              </div>
+
+              {/* Inferred Subsurface Fracture Branches */}
+              <div className="flex items-center gap-2.5">
+                <div className="w-7 border-b border-dashed border-cyan-400 shadow-[0_0_5px_#00f3ff] shrink-0"></div>
+                <div>
+                  <span className="text-cyan-300 font-semibold">Medium Dashed Cyan:</span>{' '}
+                  <span className="text-slate-200 font-medium">Inferred Fracture Branches</span>
+                  <p className="text-[10px] text-slate-400 leading-tight">Conjugate Riedel shear splays & secondary dilated joint conduits</p>
+                </div>
+              </div>
+
+              {/* Tertiary Micro-Splays */}
+              <div className="flex items-center gap-2.5">
+                <div className="w-7 border-b border-dotted border-sky-400 shadow-[0_0_4px_#38bdf8] shrink-0"></div>
+                <div>
+                  <span className="text-sky-300 font-semibold">Fine Dashed Sky-Blue:</span>{' '}
+                  <span className="text-slate-200 font-medium">Tertiary Joint Splays</span>
+                  <p className="text-[10px] text-slate-400 leading-tight">En-echelon micro-cracks & local extensional bedrock fractures</p>
+                </div>
+              </div>
+
+              {/* Fracture Branch Intersection Hubs */}
+              <div className="flex items-center gap-2.5">
+                <div className="w-3.5 h-3.5 rotate-45 border-2 border-cyan-400 bg-slate-950 shadow-[0_0_8px_#00f3ff] shrink-0 flex items-center justify-center">
+                  <div className="w-1 h-1 bg-cyan-300"></div>
+                </div>
+                <div>
+                  <span className="text-cyan-300 font-semibold">Cyan Diamond Hub:</span>{' '}
+                  <span className="text-slate-200 font-medium">Fracture Intersection Nodes</span>
+                  <p className="text-[10px] text-slate-400 leading-tight">High-yield conjugate branch convergence hubs (+24x permeability)</p>
+                </div>
+              </div>
+
+              {/* Surface Drainage Network Hierarchy */}
+              <div className="pt-1 border-t border-slate-800/80">
+                <span className="text-sky-400 font-bold text-[10.5px] block mb-1">Surface Drainage Channels (D8 Watershed Routing):</span>
+                <div className="space-y-1 pl-0.5">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-7 h-1.5 bg-sky-500 shadow-[0_0_8px_#0284c7] rounded-full shrink-0 flex items-center justify-center">
+                      <div className="w-5 h-0.5 bg-sky-200"></div>
+                    </div>
+                    <div>
+                      <span className="text-sky-300 font-semibold">Thick Deep-Azure / Sky:</span>{' '}
+                      <span className="text-slate-200">Order 1 Master Valley Thalweg</span>
+                      <p className="text-[10px] text-slate-400 leading-tight">Perennial main nullah conveying regional storm runoff</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-7 h-1 bg-cyan-400 shadow-[0_0_5px_#06b6d4] rounded-full shrink-0"></div>
+                    <div>
+                      <span className="text-cyan-300 font-semibold">Solid Cyan:</span>{' '}
+                      <span className="text-slate-200">Order 2 Tributary Streams</span>
+                      <p className="text-[10px] text-slate-400 leading-tight">Collector creeks draining lateral valley sub-catchments</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-7 h-0.5 bg-sky-300 shrink-0"></div>
+                    <div>
+                      <span className="text-sky-200 font-semibold">Thin Sky-Blue:</span>{' '}
+                      <span className="text-slate-200">Order 3 & 4 Feeder Gullies / Swale Rills</span>
+                      <p className="text-[10px] text-slate-400 leading-tight">Colluvial rills capturing initial hillslope storm sheetwash</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Yellow Boundary */}
+              <div className="flex items-center gap-2.5 pt-1 border-t border-slate-800/60">
+                <div className="w-4 h-3 border-2 border-yellow-400 bg-yellow-400/20 rounded-sm shrink-0"></div>
+                <div>
+                  <span className="text-yellow-300 font-semibold">Yellow Outline:</span>{' '}
+                  <span className="text-slate-300">Survey Parcel Boundary</span>
+                </div>
+              </div>
+
+              {/* Bhuvan Cadastral */}
+              <div className="flex items-center gap-2.5">
+                <div className="w-4 h-3 border border-dashed border-amber-400 bg-amber-400/20 rounded-sm shrink-0 flex items-center justify-center text-[7px] font-mono text-amber-300 font-bold">Sy</div>
+                <div>
+                  <span className="text-amber-400 font-semibold">Amber Dashed / Label:</span>{' '}
+                  <span className="text-slate-300">Bhuvan Cadastral Survey No.</span>
+                  <p className="text-[10px] text-slate-400 leading-tight">Land records & Sy. Nos from bhuvan.nrsc.gov.in</p>
+                </div>
+              </div>
+
+              {/* Ranked Pins */}
+              <div className="flex items-center gap-2.5">
+                <div className="flex gap-1 shrink-0">
+                  <span className="w-2.5 h-2.5 rounded-full bg-amber-400 ring-1 ring-white"></span>
+                  <span className="w-2.5 h-2.5 rounded-full bg-blue-500 ring-1 ring-white"></span>
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 ring-1 ring-white"></span>
+                </div>
+                <div>
+                  <span className="text-white font-semibold">Pins (1, 2, 3):</span>{' '}
+                  <span className="text-slate-300">Ranked Borewell Drilling Sites</span>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
-
-        {/* Expandable Legend Content Body */}
-        {!isLegendMinimized && (
-          <div className="space-y-1.5 text-[11px] text-slate-300 pt-1">
-                        {/* Master Inferred Subsurface Fracture Corridors */}
-            <div className="flex items-center gap-2.5">
-              <div className="w-7 border-b-2 border-dashed border-cyan-400 shadow-[0_0_8px_#00f3ff] shrink-0"></div>
-              <div>
-                <span className="text-cyan-300 font-semibold">Thick Dashed Cyan:</span>{' '}
-                <span className="text-slate-200 font-medium">Master Inferred Subsurface Fractures</span>
-                <p className="text-[10px] text-slate-400 leading-tight">Primary regional tectonic shear corridors & fault damage zones</p>
-              </div>
-            </div>
-
-            {/* Inferred Subsurface Fracture Branches */}
-            <div className="flex items-center gap-2.5">
-              <div className="w-7 border-b border-dashed border-cyan-400 shadow-[0_0_5px_#00f3ff] shrink-0"></div>
-              <div>
-                <span className="text-cyan-300 font-semibold">Medium Dashed Cyan:</span>{' '}
-                <span className="text-slate-200 font-medium">Inferred Fracture Branches</span>
-                <p className="text-[10px] text-slate-400 leading-tight">Conjugate Riedel shear splays & secondary dilated joint conduits</p>
-              </div>
-            </div>
-
-            {/* Tertiary Micro-Splays */}
-            <div className="flex items-center gap-2.5">
-              <div className="w-7 border-b border-dotted border-sky-400 shadow-[0_0_4px_#38bdf8] shrink-0"></div>
-              <div>
-                <span className="text-sky-300 font-semibold">Fine Dashed Sky-Blue:</span>{' '}
-                <span className="text-slate-200 font-medium">Tertiary Joint Splays</span>
-                <p className="text-[10px] text-slate-400 leading-tight">En-echelon micro-cracks & local extensional bedrock fractures</p>
-              </div>
-            </div>
-
-            {/* Fracture Branch Intersection Hubs */}
-            <div className="flex items-center gap-2.5">
-              <div className="w-3.5 h-3.5 rotate-45 border-2 border-cyan-400 bg-slate-950 shadow-[0_0_8px_#00f3ff] shrink-0 flex items-center justify-center">
-                <div className="w-1 h-1 bg-cyan-300"></div>
-              </div>
-              <div>
-                <span className="text-cyan-300 font-semibold">Cyan Diamond Hub:</span>{' '}
-                <span className="text-slate-200 font-medium">Fracture Intersection Nodes</span>
-                <p className="text-[10px] text-slate-400 leading-tight">High-yield conjugate branch convergence hubs (+24x permeability)</p>
-              </div>
-            </div>
-
-            {/* Surface Drainage Network Hierarchy */}
-            <div className="pt-1 border-t border-slate-800/80">
-              <span className="text-sky-400 font-bold text-[10.5px] block mb-1">Surface Drainage Channels (D8 Watershed Routing):</span>
-              <div className="space-y-1 pl-0.5">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-7 h-1.5 bg-sky-500 shadow-[0_0_8px_#0284c7] rounded-full shrink-0 flex items-center justify-center">
-                    <div className="w-5 h-0.5 bg-sky-200"></div>
-                  </div>
-                  <div>
-                    <span className="text-sky-300 font-semibold">Thick Deep-Azure / Sky:</span>{' '}
-                    <span className="text-slate-200">Order 1 Master Valley Thalweg</span>
-                    <p className="text-[10px] text-slate-400 leading-tight">Perennial main nullah conveying regional storm runoff</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <div className="w-7 h-1 bg-cyan-400 shadow-[0_0_5px_#06b6d4] rounded-full shrink-0"></div>
-                  <div>
-                    <span className="text-cyan-300 font-semibold">Solid Cyan:</span>{' '}
-                    <span className="text-slate-200">Order 2 Tributary Streams</span>
-                    <p className="text-[10px] text-slate-400 leading-tight">Collector creeks draining lateral valley sub-catchments</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <div className="w-7 h-0.5 bg-sky-300 shrink-0"></div>
-                  <div>
-                    <span className="text-sky-200 font-semibold">Thin Sky-Blue:</span>{' '}
-                    <span className="text-slate-200">Order 3 & 4 Feeder Gullies / Swale Rills</span>
-                    <p className="text-[10px] text-slate-400 leading-tight">Colluvial rills capturing initial hillslope storm sheetwash</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Yellow Boundary */}
-            <div className="flex items-center gap-2.5 pt-1 border-t border-slate-800/60">
-              <div className="w-4 h-3 border-2 border-yellow-400 bg-yellow-400/20 rounded-sm shrink-0"></div>
-              <div>
-                <span className="text-yellow-300 font-semibold">Yellow Outline:</span>{' '}
-                <span className="text-slate-300">Survey Parcel Boundary</span>
-              </div>
-            </div>
-
-            {/* Bhuvan Cadastral */}
-            <div className="flex items-center gap-2.5">
-              <div className="w-4 h-3 border border-dashed border-amber-400 bg-amber-400/20 rounded-sm shrink-0 flex items-center justify-center text-[7px] font-mono text-amber-300 font-bold">Sy</div>
-              <div>
-                <span className="text-amber-400 font-semibold">Amber Dashed / Label:</span>{' '}
-                <span className="text-slate-300">Bhuvan Cadastral Survey No.</span>
-                <p className="text-[10px] text-slate-400 leading-tight">Land records & Sy. Nos from bhuvan.nrsc.gov.in</p>
-              </div>
-            </div>
-
-            {/* Ranked Pins */}
-            <div className="flex items-center gap-2.5">
-              <div className="flex gap-1 shrink-0">
-                <span className="w-2.5 h-2.5 rounded-full bg-amber-400 ring-1 ring-white"></span>
-                <span className="w-2.5 h-2.5 rounded-full bg-blue-500 ring-1 ring-white"></span>
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 ring-1 ring-white"></span>
-              </div>
-              <div>
-                <span className="text-white font-semibold">Pins (1, 2, 3):</span>{' '}
-                <span className="text-slate-300">Ranked Borewell Drilling Sites</span>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Floating Reference Style Banner Indicator (Bottom Left) */}
-      <div className="absolute bottom-6 left-4 z-10 bg-slate-900/90 backdrop-blur-md border border-slate-800 rounded-xl px-3 py-2 shadow-2xl flex items-center gap-3 text-xs">
-        <div className="flex items-center gap-2 text-cyan-400 font-mono text-[11px]">
-          <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
-          <span>WATERSHED DRAINAGE & FRACTURE NETWORKS ACTIVE</span>
-        </div>
-        <div className="h-3 w-px bg-slate-700"></div>
-        {cursorCoords && (
-          <div className="text-[11px] font-mono text-slate-300">
-            LAT: <span className="text-white">{cursorCoords.lat}°</span> | LNG: <span className="text-white">{cursorCoords.lng}°</span>
-          </div>
-        )}
       </div>
 
       {/* Compass / North Arrow Indicator (Top Right below zoom) */}
